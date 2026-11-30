@@ -1678,7 +1678,7 @@ async function vItems(){ const __t = S.nav;
     if (!fgs.some(f => f.id === S.ifg)) S.ifg = fgs[0]?.id;
     const fg = items.find(i => i.id === S.ifg) || {}, lines = rec.filter(r => r.fg_item_id === S.ifg);
     const rows = fgs.map(f => { const L = rec.filter(r => r.fg_item_id === f.id && r.active); return { f, n: L.length, raw: L.filter(r => items.find(i => i.id === r.raw_item_id)?.item_type === 'RAW_EGG').map(r => nm(r.raw_item_id)).join(', ') }; });
-    if (__t !== S.nav) return; $('#v').innerHTML = `<div class="card">${tabs}<div class="row" style="align-items:flex-start;gap:20px">
+    if (__t !== S.nav) return; $('#v').innerHTML = `<div class="card">${tabs.replace('</div>', '<button id="bomx" style="margin-left:auto">Download BOM (Excel)</button></div>')}<div class="row" style="align-items:flex-start;gap:20px">
       <div style="flex:1;min-width:260px"><div class="tw" style="max-height:70vh"><table><tr><th class="l">Finished good</th><th>Lines</th><th class="l">Raw egg</th></tr>
         ${rows.map(r => `<tr data-fg="${r.f.id}" style="cursor:pointer;${r.f.id===S.ifg?'background:var(--soft)':''}"><td class="l">${esc(r.f.short_name||r.f.name)}</td><td class="${r.n?'':'bad'}">${r.n||'None'}</td><td class="l">${esc(r.raw)}</td></tr>`).join('')}</table></div></div>
       <div style="flex:1.4;min-width:320px"><h3 style="margin-top:0">${esc(fg.name||'')}</h3><p class="muted">Quantity per carton of ${fg.packs_per_carton||'?'} packs. Per pack is worked out automatically. Issue, unwrap and wastage in the warehouse use this.</p>
@@ -1689,6 +1689,16 @@ async function vItems(){ const __t = S.nav;
         <div class="row" style="margin-top:10px"><label>Add raw egg / material<select id="bi"><option value="">Select</option>${parts.filter(p => !lines.some(l => l.raw_item_id === p.id)).map(p => `<option value="${p.id}">${esc(p.short_name||p.name)} · ${TY[p.item_type]}</option>`).join('')}</select></label>
           <label>Qty per carton<input type="number" step="0.001" min="0" id="bqn" style="width:120px"></label><button class="p" id="badd">Add</button></div></div></div></div>`;
     $('#v').querySelectorAll('[data-fg]').forEach(tr => tr.onclick = () => { S.ifg = +tr.dataset.fg; vItems(); });
+    // full BOM of every finished good (active lines) as one Excel sheet, in item master order
+    $('#bomx').onclick = async () => { const XLSX = await import('./vendor/xlsx-0.18.5.esm.js'), it = id => items.find(i => i.id === id) || {};
+      const A = [['MAHRJAN — BILL OF MATERIALS (per finished-good carton)'], ['Downloaded ' + fmtD(today())], [],
+        ['Finished good', 'FG barcode', 'Packs / carton', 'Raw egg / material', 'Type', 'Barcode', 'Qty per carton', 'Per pack']];
+      fgs.filter(f => f.active !== false).forEach(f => { const L = rec.filter(x => x.fg_item_id === f.id && x.active).sort((a, b) => (it(a.raw_item_id).item_type === 'RAW_EGG' ? 0 : 1) - (it(b.raw_item_id).item_type === 'RAW_EGG' ? 0 : 1));
+        if (!L.length) A.push([f.name, f.barcode || '', num(f.packs_per_carton) || '', 'NO BOM', '', '', '', '']);
+        L.forEach((x, k) => { const m = it(x.raw_item_id), ppc = num(f.packs_per_carton);
+          A.push([k ? '' : f.name, k ? '' : (f.barcode || ''), k ? '' : (ppc || ''), m.name || '#' + x.raw_item_id, TY[m.item_type] || m.item_type || '', m.barcode || '', num(x.qty_per_carton), ppc ? Math.round(num(x.qty_per_carton) / ppc * 10000) / 10000 : '']); }); });
+      const ws = XLSX.utils.aoa_to_sheet(A); ws['!cols'] = [{ wch: 38 }, { wch: 16 }, { wch: 13 }, { wch: 46 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 10 }];
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'BOM'); XLSX.writeFile(wb, `MAHRJAN BOM - ${today()}.xlsx`); };
     $('#v').querySelectorAll('[data-sr]').forEach(b => b.onclick = async () => { const tr = b.closest('tr'), qn = num($('.bq', tr).value);
       if (qn <= 0) return toast('Qty must be more than 0', false);
       try { await q(sb.from('item_recipe').update({ qty_per_carton: qn, active: $('.ba', tr).checked }).eq('id', +tr.dataset.r)); toast('Saved'); vItems(); } catch (e) { toast(e.message, false); } });
