@@ -1,3 +1,4 @@
--- TRAY BOX SIZES - CREATE (pcs per box given by the inventory controller, 27-Nov-2026)
-update public.items set pcs_per_box = 240 where id = 92 and name = 'RM - PLAIN TRAY 15''S';
-update public.items set pcs_per_box = 1000 where id = 90 and name = 'RM-PLAIN TRAY QUAIL';
+-- BOM PREMIUM BROWN 6 TRAY - CREATE
+-- MAHRJAN PREMIUM BROWN EGG 6's (item 17) uses its own tray, as in the iTrade manufacture recipe:
+-- RM-1X6 TRAY MAHRJAN PREMIUM 6'S BROWN (item 91, 6299003948898) instead of RM-1X6 TRAY ROYAL KHALEEJ EGGS 6'S BROWN (item 54).
+update public.item_recipe set raw_item_id = 91, updated_at = now() where id = 49 and fg_item_id = 17 and raw_item_id = 54;
