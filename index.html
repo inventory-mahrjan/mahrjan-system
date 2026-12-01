@@ -965,12 +965,15 @@ async function itradeZip(kind){
 async function vItrade(){ const __t = S.nav;
   S.ito = S.date;   // one day: the date chosen at the top
   const [bs, days] = await Promise.all([
-    q(sb.from('wh_batches').select('id,process,status').eq('branch_id', S.br).gte('work_date', S.date).lte('work_date', S.ito)),
+    q(sb.from('wh_batches').select('id,batch_no,process,status').eq('branch_id', S.br).gte('work_date', S.date).lte('work_date', S.ito)),
     q(sb.from('van_day').select('id,salesman_id').eq('branch_id', S.br).gte('business_date', S.date).lte('business_date', S.ito))]);
   const closed = bs.filter(b => b.status === 'CLOSED'), proc = new Set(closed.filter(b => b.process === 'PRODUCTION').map(b => b.id));
   const [WL, RL] = await Promise.all([closed.length ? q(sb.from('wh_lines').select('batch_id,line_type,item_id,qty').in('batch_id', closed.map(b => b.id))) : [],
     days.length ? q(sb.from('return_lines').select('van_day_id,item_id,expiry,waste').in('van_day_id', days.map(d => d.id))) : []]);
-  const agg = (f, cols) => { const m = {}; WL.forEach(l => { const k = f(l); if (k) { m[l.item_id] = m[l.item_id] || {}; m[l.item_id][k] = (m[l.item_id][k]||0) + num(l.qty); } }); return m; };
+  const bno = {}; bs.forEach(b => bno[b.id] = b.batch_no);
+  const agg = (f, cols) => { const m = {}; WL.forEach(l => { const k = f(l); if (k) { const o = m[l.item_id] = m[l.item_id] || {}; o[k] = (o[k]||0) + num(l.qty); const B = o.__b = o.__b || {}; B[bno[l.batch_id]] = (B[bno[l.batch_id]]||0) + num(l.qty); } }); return m; };
+  // batch numbers of an item row: one batch → its number; more → each with its qty
+  const bat = o => { const e = Object.entries((o && o.__b) || {}).filter(([, v]) => v); return e.length === 1 ? e[0][0] : e.map(([b, v]) => `${b} (${v})`).join(', '); };
   const P = l => proc.has(l.batch_id);
   const sec = [
     ['PRODUCTION', 'Finished goods produced (packs)', agg(l => P(l) && l.line_type === 'FG' && 'Packs'), ['Packs']],
@@ -987,12 +990,12 @@ async function vItrade(){ const __t = S.nav;
       <button class="p" id="xl">Download Excel</button>${canE('imp') ? '<button id="zl">Loading zip (Store Issue)</button><button id="zr">Return zip (Store Issue)</button><button id="zd">Damaged goods zip</button>' : ''}
       <span class="muted">${closed.length} closed batch(es), ${days.length} van day(s).${open ? ` <b class="bad">${open} batch(es) still open — not included.</b>` : ''}</span></div></div>
     ${sec.map(([t, sub, m, cols]) => { const ids = Object.keys(m).map(Number).sort((a,b) => (item(a).display_order||0) - (item(b).display_order||0));
-      const tot = c => ids.reduce((a,id) => a + num(m[id][c]), 0), multi = cols.length > 1;
+      const tot = c => ids.reduce((a,id) => a + num(m[id][c]), 0), multi = cols.length > 1, hb = ids.some(id => m[id].__b);
       return `<div class="card"><div class="row" style="justify-content:space-between;margin:0"><h3>${t}</h3></div><p class="muted" style="margin:-4px 0 8px">${sub}</p>${ids.length ? `<div class="tw"><table>
-        <tr><th class="l">Item</th><th>iTrade code</th>${cols.map(c => `<th>${c}</th>`).join('')}${multi?'<th>Total</th>':''}</tr>
-        ${ids.map(id => { const it = item(id); return `<tr><td class="l">${esc(it.short_name||it.name)}</td><td>${esc(it.itrade_code||'')}</td>
+        <tr><th class="l">Item</th><th>iTrade code</th>${hb ? '<th class="l">Batch no.</th>' : ''}${cols.map(c => `<th>${c}</th>`).join('')}${multi?'<th>Total</th>':''}</tr>
+        ${ids.map(id => { const it = item(id); return `<tr><td class="l">${esc(it.short_name||it.name)}</td><td>${esc(it.itrade_code||'')}</td>${hb ? `<td class="l" style="font-size:12.5px">${esc(bat(m[id]))}</td>` : ''}
           ${cols.map(c => `<td>${num(m[id][c]) || ''}</td>`).join('')}${multi?`<td><b>${cols.reduce((a,c)=>a+num(m[id][c]),0)}</b></td>`:''}</tr>`; }).join('')}
-        <tr class="tot"><td class="l">Total</td><td></td>${cols.map(c => `<td>${tot(c)}</td>`).join('')}${multi?`<td>${cols.reduce((a,c)=>a+tot(c),0)}</td>`:''}</tr></table></div>` : '<p class="muted">Nothing for this period.</p>'}</div>`; }).join('')}`;
+        <tr class="tot"><td class="l">Total</td><td></td>${hb ? '<td></td>' : ''}${cols.map(c => `<td>${tot(c)}</td>`).join('')}${multi?`<td>${cols.reduce((a,c)=>a+tot(c),0)}</td>`:''}</tr></table></div>` : '<p class="muted">Nothing for this period.</p>'}</div>`; }).join('')}`;
   // iTrade Damaged Goods zip: one .txt per wastage section, each line = company code, iTrade code, (cost blank), qty
   $('#zd') && ($('#zd').onclick = () => {
     const code = S.branches.find(x => x.id === S.br)?.code || 'MGAZ', dt = S.date + (S.ito !== S.date ? '_to_' + S.ito : ''), files = [];
@@ -1009,9 +1012,9 @@ async function vItrade(){ const __t = S.nav;
   $('#zl') && ($('#zl').onclick = () => itradeZip('LOADING')); $('#zr') && ($('#zr').onclick = () => itradeZip('RETURN'));
   $('#xl').onclick = async () => {
     const XLSX = await import('./vendor/xlsx-0.18.5.esm.js'), wb = XLSX.utils.book_new(), brn = S.branches.find(b => b.id === S.br)?.name || '';
-    sec.forEach(([t, , m, cols]) => { const ids = Object.keys(m).map(Number).sort((a,b) => (item(a).display_order||0) - (item(b).display_order||0));
-      const aoa = [['MAHRJAN — ' + brn + ' — ' + t + ' — ' + S.date + (S.ito !== S.date ? ' to ' + S.ito : '')], ['Item','iTrade code', ...cols, ...(cols.length > 1 ? ['Total'] : [])],
-        ...ids.map(id => [item(id).short_name || item(id).name, item(id).itrade_code || '', ...cols.map(c => num(m[id][c])), ...(cols.length > 1 ? [cols.reduce((a,c)=>a+num(m[id][c]),0)] : [])])];
+    sec.forEach(([t, , m, cols]) => { const ids = Object.keys(m).map(Number).sort((a,b) => (item(a).display_order||0) - (item(b).display_order||0)), hb = ids.some(id => m[id].__b);
+      const aoa = [['MAHRJAN — ' + brn + ' — ' + t + ' — ' + S.date + (S.ito !== S.date ? ' to ' + S.ito : '')], ['Item','iTrade code', ...(hb ? ['Batch no.'] : []), ...cols, ...(cols.length > 1 ? ['Total'] : [])],
+        ...ids.map(id => [item(id).short_name || item(id).name, item(id).itrade_code || '', ...(hb ? [bat(m[id])] : []), ...cols.map(c => num(m[id][c])), ...(cols.length > 1 ? [cols.reduce((a,c)=>a+num(m[id][c]),0)] : [])])];
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), t.replace(/[–\/\\?*\[\]:]/g,'-').slice(0,31)); });
     XLSX.writeFile(wb, `I TRADE ENTRY - ${brn} - ${S.date}${S.ito !== S.date ? ' to ' + S.ito : ''}.xlsx`);
   };
