@@ -950,8 +950,7 @@ async function itradeZip(kind){
     lines.filter(l => dm.includes(l.van_day_id)).forEach(l => { const it = item(l.item_id); if (it.item_type === 'RAW_EGG') return;
       q1[l.item_id] = (q1[l.item_id] || 0) + (kind === 'LOADING' ? num(l.qty) : num(l.good) + num(l.damage) + num(l.expiry) + num(l.waste) + num(l.foc)); });
     sl.filter(r => r.salesman_id === s.id && r.item_id).forEach(r => { const it = item(r.item_id), mine = own(r, s);
-      if (it.item_type === 'RAW_EGG') { if (mine && (kind === 'LOADING' ? r.tran_type === 'CR' : r.tran_type !== 'CR')) q1[r.item_id] = (q1[r.item_id] || 0) + Math.abs(num(r.qty)); }
-      else if (kind === 'LOADING' && !mine && r.tran_type === 'CR') q1[r.item_id] = (q1[r.item_id] || 0) - num(r.qty); });   // billed by the store: already moved
+      if (it.item_type === 'RAW_EGG') { if (mine && (kind === 'LOADING' ? r.tran_type === 'CR' : r.tran_type !== 'CR')) q1[r.item_id] = (q1[r.item_id] || 0) + Math.abs(num(r.qty)); } });   // finished goods: exactly as boarded / returned on the PDT (store invoices not deducted)
     const L = Object.entries(q1).map(([id, v]) => [item(+id), Math.round(v * 1000) / 1000]).filter(([it, v]) => v > 0 && code(it))
       .sort((a,b) => (a[0].display_order||0) - (b[0].display_order||0)).map(([it, v]) => `${site},${code(it)},,${v}`);
     if (L.length) files.push({ name:`${s.name.replace(/[\\\/:*?"<>|]+/g,' ').trim().toUpperCase()}_${kind}_${day}.txt`, text:L.join('\r\n') + '\r\n' });
