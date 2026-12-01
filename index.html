@@ -212,7 +212,7 @@
 <script>/* loading % : counts database requests in flight; bar on top + "Loading… NN%" */
 (function(){var S=0,D=0,P=0,bar,lab,t;function ui(){if(!bar){bar=document.createElement('div');bar.style.cssText='position:fixed;top:0;left:0;height:3px;background:#1B4332;z-index:9999;transition:width .2s;width:0';lab=document.createElement('div');lab.style.cssText='position:fixed;top:8px;right:12px;z-index:9999;background:#1B4332;color:#fff;font:600 12px system-ui;padding:3px 9px;border-radius:10px';document.body.appendChild(bar);document.body.appendChild(lab);}var on=S>D;bar.style.width=(on?P:100)+'%';bar.style.opacity=lab.style.opacity=on?1:0;lab.textContent='Loading… '+P+'%';document.querySelectorAll('.mjpct').forEach(function(e){e.textContent=P+'%';});}
 function step(){P=Math.max(P,Math.min(99,Math.round(D/Math.max(S,1)*100)));if(S===D){P=100;clearTimeout(t);t=setTimeout(function(){if(S===D){S=D=P=0;}},400);}if(document.body)ui();}
-var F=window.fetch;window.fetch=function(u){var sup=/supabase\.co/.test(String(u&&u.url||u));if(!sup)return F.apply(this,arguments);if(S===D){S=D=P=0;}S++;step();var r=F.apply(this,arguments);r.then(function(){D++;step();},function(){D++;step();});return r;};})();</script><script>window.MJ_AUTH_KEY = 'sb-xhndwjkqfqmmpfcglqzu-auth-token';</script><script src="mj-bridge.js?v=34"></script><script src="old-sheets.js?v=13"></script><script src="old-views.js?v=13"></script>
+var F=window.fetch;window.fetch=function(u){var sup=/supabase\.co/.test(String(u&&u.url||u));if(!sup)return F.apply(this,arguments);if(S===D){S=D=P=0;}S++;step();var r=F.apply(this,arguments);r.then(function(){D++;step();},function(){D++;step();});return r;};})();</script><script>window.MJ_AUTH_KEY = 'sb-xhndwjkqfqmmpfcglqzu-auth-token';</script><script src="mj-bridge.js?v=35"></script><script src="old-sheets.js?v=13"></script><script src="old-views.js?v=13"></script>
 <script type="module">
 import { createClient } from './vendor/supabase-2.119.2.esm.js';
 
@@ -1693,7 +1693,7 @@ async function vItems(){ const __t = S.nav;
           <td class="bpp">${pp(a.q)}</td><td><button class="bx" data-rma="${k}" title="Remove" style="color:var(--bad);font-weight:700">✕</button></td></tr>`).join('')}
         ${shownL.length || ED.add.length ? '' : '<tr><td colspan="4" class="muted">No BOM lines.</td></tr>'}
         </table></div>
-        <div class="row" style="margin-top:10px"><label>Add raw egg / material<select id="bi"><option value="">Select</option>${parts.filter(p => !taken.has(p.id)).map(p => `<option value="${p.id}">${esc(p.short_name||p.name)} · ${TY[p.item_type]}</option>`).join('')}</select></label>
+        <div class="row" style="margin-top:10px"><label>Add raw egg / material — scan barcode or type name<input id="bi" list="bil" autocomplete="off" placeholder="Barcode / item code / name" style="width:300px"><datalist id="bil">${parts.filter(p => !taken.has(p.id)).map(p => `<option value="${esc((p.short_name||p.name) + ' · ' + (p.barcode||p.itrade_code||'#'+p.id))}">${TY[p.item_type]}</option>`).join('')}</datalist><span id="bisel" class="muted" style="font-size:12px;display:block;min-height:15px"></span></label>
           <label>Qty per carton<input type="number" step="0.001" min="0" id="bqn" style="width:120px"></label><button id="badd">Add to list</button></div>
         <div class="row" style="margin-top:6px;justify-content:space-between"><span class="muted" style="font-size:12.5px">${dirty ? 'Changes not saved yet.' : 'Change a qty, ✕ to remove, add lines — then Save.'}</span>
           <div class="row" style="margin:0">${dirty ? '<button id="bundo">Undo changes</button>' : ''}<button class="p" id="bsave">Save BOM</button></div></div></div></div></div>`;
@@ -1712,7 +1712,15 @@ async function vItems(){ const __t = S.nav;
     $('#v').querySelectorAll('.bqa').forEach(x => x.oninput = () => { ED.add[+x.dataset.k].q = x.value; x.closest('tr').querySelector('.bpp').textContent = pp(x.value); });
     $('#v').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { ED.rm.push(+b.dataset.rm); delete ED.qty[+b.dataset.rm]; vItems(); });
     $('#v').querySelectorAll('[data-rma]').forEach(b => b.onclick = () => { ED.add.splice(+b.dataset.rma, 1); vItems(); });
-    $('#badd').onclick = () => { const it = +$('#bi').value, qn = num($('#bqn').value);
+    // pick by scan / typed barcode or item code (exact), or by the name from the list
+    const avail = parts.filter(p => !taken.has(p.id)), lab = p => (p.short_name||p.name) + ' · ' + (p.barcode||p.itrade_code||'#'+p.id);
+    const pick = () => { const v = $('#bi').value.trim(), u = v.toUpperCase(); if (!v) return null;
+      return avail.find(p => lab(p) === v) || avail.find(p => [p.barcode, p.itrade_code].some(c => c && String(c).toUpperCase() === u)) || null; };
+    const showPick = () => { const p = pick(), v = $('#bi').value.trim(); $('#bisel').innerHTML = p ? `<b style="color:var(--ok,#1b6b3a)">✓ ${esc(p.name)}</b> · ${esc(p.barcode||'')} · ${TY[p.item_type]}` : (v && !avail.some(x => lab(x).toUpperCase().includes(v.toUpperCase())) ? (parts.some(x => [x.barcode, x.itrade_code].includes(v)) ? 'Already in this BOM' : 'No match') : ''); return p; };
+    $('#bi').oninput = showPick;
+    $('#bi').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (showPick()) $('#bqn').focus(); else toast('Item not found — check the barcode', false); } };
+    $('#bqn').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#badd').click(); } };
+    $('#badd').onclick = () => { const it = pick()?.id, qn = num($('#bqn').value);
       if (!it || qn <= 0) return toast('Choose the item and type the qty per carton', false);
       ED.add.push({ it, q: qn }); vItems(); };
     if ($('#bundo')) $('#bundo').onclick = () => { S.bomEd = null; vItems(); };
