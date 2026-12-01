@@ -1676,18 +1676,27 @@ async function vItems(){ const __t = S.nav;
   } else {
     const fgs = items.filter(i => i.item_type === 'FG'), parts = items.filter(i => i.item_type !== 'FG' && i.active);
     if (!fgs.some(f => f.id === S.ifg)) S.ifg = fgs[0]?.id;
-    const fg = items.find(i => i.id === S.ifg) || {}, lines = rec.filter(r => r.fg_item_id === S.ifg);
+    const fg = items.find(i => i.id === S.ifg) || {}, all = rec.filter(r => r.fg_item_id === S.ifg), lines = all.filter(r => r.active);
+    // edits stay on screen until the one Save: removed lines (✕), changed qty, added lines
+    if (!S.bomEd || S.bomEd.fg !== S.ifg) S.bomEd = { fg: S.ifg, rm: [], qty: {}, add: [] };
+    const ED = S.bomEd, ppc = num(fg.packs_per_carton), pp = v => ppc ? +(num(v) / ppc).toFixed(3) : '';
+    const shownL = lines.filter(r => !ED.rm.includes(r.id)), taken = new Set(shownL.map(r => r.raw_item_id).concat(ED.add.map(a => a.it))), dirty = ED.rm.length || ED.add.length || Object.keys(ED.qty).length;
     const rows = fgs.map(f => { const L = rec.filter(r => r.fg_item_id === f.id && r.active); return { f, n: L.length, raw: L.filter(r => items.find(i => i.id === r.raw_item_id)?.item_type === 'RAW_EGG').map(r => nm(r.raw_item_id)).join(', ') }; });
     if (__t !== S.nav) return; $('#v').innerHTML = `<div class="card">${tabs.replace('</div>', '<button id="bomx" style="margin-left:auto">Download BOM (Excel)</button></div>')}<div class="row" style="align-items:flex-start;gap:20px">
       <div style="flex:1;min-width:260px"><div class="tw" style="max-height:70vh"><table><tr><th class="l">Finished good</th><th>Lines</th><th class="l">Raw egg</th></tr>
         ${rows.map(r => `<tr data-fg="${r.f.id}" style="cursor:pointer;${r.f.id===S.ifg?'background:var(--soft)':''}"><td class="l">${esc(r.f.short_name||r.f.name)}</td><td class="${r.n?'':'bad'}">${r.n||'None'}</td><td class="l">${esc(r.raw)}</td></tr>`).join('')}</table></div></div>
       <div style="flex:1.4;min-width:320px"><h3 style="margin-top:0">${esc(fg.name||'')}</h3><p class="muted">Quantity per carton of ${fg.packs_per_carton||'?'} packs. Per pack is worked out automatically. Issue, unwrap and wastage in the warehouse use this.</p>
-        <div class="tw"><table><tr><th class="l">Raw egg / material</th><th>Qty per carton</th><th>Per pack</th><th>Active</th><th></th></tr>
-        ${lines.map(r => `<tr data-r="${r.id}"><td class="l">${esc(nm(r.raw_item_id))}</td><td><input type="number" step="0.001" min="0" class="bq" value="${+r.qty_per_carton}" style="width:110px"></td>
-          <td>${fg.packs_per_carton ? +(r.qty_per_carton / fg.packs_per_carton).toFixed(3) : ''}</td><td><input type="checkbox" class="ba" ${r.active?'checked':''}></td><td><button data-sr="${r.id}">Save</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No BOM lines yet.</td></tr>'}
+        <div class="tw"><table><tr><th class="l">Raw egg / material</th><th>Qty per carton</th><th>Per pack</th><th></th></tr>
+        ${shownL.map(r => { const v = ED.qty[r.id] ?? +r.qty_per_carton; return `<tr data-r="${r.id}"><td class="l">${esc(nm(r.raw_item_id))}</td><td><input type="number" step="0.001" min="0" class="bq" value="${v}" style="width:110px"></td>
+          <td class="bpp">${pp(v)}</td><td><button class="bx" data-rm="${r.id}" title="Remove this line" style="color:var(--bad);font-weight:700">✕</button></td></tr>`; }).join('')}
+        ${ED.add.map((a, k) => `<tr style="background:#fff8e1"><td class="l">${esc(nm(a.it))} <span class="muted" style="font-size:11px">· new</span></td><td><input type="number" step="0.001" min="0" class="bqa" data-k="${k}" value="${a.q}" style="width:110px"></td>
+          <td class="bpp">${pp(a.q)}</td><td><button class="bx" data-rma="${k}" title="Remove" style="color:var(--bad);font-weight:700">✕</button></td></tr>`).join('')}
+        ${shownL.length || ED.add.length ? '' : '<tr><td colspan="4" class="muted">No BOM lines.</td></tr>'}
         </table></div>
-        <div class="row" style="margin-top:10px"><label>Add raw egg / material<select id="bi"><option value="">Select</option>${parts.filter(p => !lines.some(l => l.raw_item_id === p.id)).map(p => `<option value="${p.id}">${esc(p.short_name||p.name)} · ${TY[p.item_type]}</option>`).join('')}</select></label>
-          <label>Qty per carton<input type="number" step="0.001" min="0" id="bqn" style="width:120px"></label><button class="p" id="badd">Add</button></div></div></div></div>`;
+        <div class="row" style="margin-top:10px"><label>Add raw egg / material<select id="bi"><option value="">Select</option>${parts.filter(p => !taken.has(p.id)).map(p => `<option value="${p.id}">${esc(p.short_name||p.name)} · ${TY[p.item_type]}</option>`).join('')}</select></label>
+          <label>Qty per carton<input type="number" step="0.001" min="0" id="bqn" style="width:120px"></label><button id="badd">Add to list</button></div>
+        <div class="row" style="margin-top:6px;justify-content:space-between"><span class="muted" style="font-size:12.5px">${dirty ? 'Changes not saved yet.' : 'Change a qty, ✕ to remove, add lines — then Save.'}</span>
+          <div class="row" style="margin:0">${dirty ? '<button id="bundo">Undo changes</button>' : ''}<button class="p" id="bsave">Save BOM</button></div></div></div></div></div>`;
     $('#v').querySelectorAll('[data-fg]').forEach(tr => tr.onclick = () => { S.ifg = +tr.dataset.fg; vItems(); });
     // full BOM of every finished good (active lines) as one Excel sheet, in item master order
     $('#bomx').onclick = async () => { const XLSX = await import('./vendor/xlsx-0.18.5.esm.js'), it = id => items.find(i => i.id === id) || {};
@@ -1699,12 +1708,28 @@ async function vItems(){ const __t = S.nav;
           A.push([k ? '' : f.name, k ? '' : (f.barcode || ''), k ? '' : (ppc || ''), m.name || '#' + x.raw_item_id, TY[m.item_type] || m.item_type || '', m.barcode || '', num(x.qty_per_carton), ppc ? Math.round(num(x.qty_per_carton) / ppc * 10000) / 10000 : '']); }); });
       const ws = XLSX.utils.aoa_to_sheet(A); ws['!cols'] = [{ wch: 38 }, { wch: 16 }, { wch: 13 }, { wch: 46 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 10 }];
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'BOM'); XLSX.writeFile(wb, `MAHRJAN BOM - ${today()}.xlsx`); };
-    $('#v').querySelectorAll('[data-sr]').forEach(b => b.onclick = async () => { const tr = b.closest('tr'), qn = num($('.bq', tr).value);
-      if (qn <= 0) return toast('Qty must be more than 0', false);
-      try { await q(sb.from('item_recipe').update({ qty_per_carton: qn, active: $('.ba', tr).checked }).eq('id', +tr.dataset.r)); toast('Saved'); vItems(); } catch (e) { toast(e.message, false); } });
-    $('#badd').onclick = async () => { const it = +$('#bi').value, qn = num($('#bqn').value);
+    $('#v').querySelectorAll('.bq').forEach(x => x.oninput = () => { const id = +x.closest('tr').dataset.r; ED.qty[id] = x.value; x.closest('tr').querySelector('.bpp').textContent = pp(x.value); });
+    $('#v').querySelectorAll('.bqa').forEach(x => x.oninput = () => { ED.add[+x.dataset.k].q = x.value; x.closest('tr').querySelector('.bpp').textContent = pp(x.value); });
+    $('#v').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { ED.rm.push(+b.dataset.rm); delete ED.qty[+b.dataset.rm]; vItems(); });
+    $('#v').querySelectorAll('[data-rma]').forEach(b => b.onclick = () => { ED.add.splice(+b.dataset.rma, 1); vItems(); });
+    $('#badd').onclick = () => { const it = +$('#bi').value, qn = num($('#bqn').value);
       if (!it || qn <= 0) return toast('Choose the item and type the qty per carton', false);
-      try { await q(sb.from('item_recipe').insert({ fg_item_id: S.ifg, raw_item_id: it, qty_per_carton: qn })); toast('Added'); vItems(); } catch (e) { toast(e.message, false); } };
+      ED.add.push({ it, q: qn }); vItems(); };
+    if ($('#bundo')) $('#bundo').onclick = () => { S.bomEd = null; vItems(); };
+    // one Save: removed lines are switched off (kept for history), qty changes saved, new lines added (a line removed earlier comes back)
+    $('#bsave').onclick = async () => {
+      for (const [id, v] of Object.entries(ED.qty)) if (!(num(v) > 0)) return toast('Qty per carton must be more than 0', false);
+      for (const a of ED.add) if (!(num(a.q) > 0)) return toast('Qty per carton must be more than 0 for ' + nm(a.it), false);
+      if (!dirty && !$('#v').querySelector('.bq')) return toast('Nothing to save', false);
+      const b = $('#bsave'); b.disabled = true; b.textContent = 'Saving…';
+      try {
+        for (const id of ED.rm) await q(sb.from('item_recipe').update({ active: false }).eq('id', id));
+        for (const [id, v] of Object.entries(ED.qty)) { const o = lines.find(r => r.id === +id); if (o && num(v) !== num(o.qty_per_carton)) await q(sb.from('item_recipe').update({ qty_per_carton: num(v) }).eq('id', +id)); }
+        for (const a of ED.add) { const old = all.find(r => r.raw_item_id === a.it);
+          if (old) await q(sb.from('item_recipe').update({ qty_per_carton: num(a.q), active: true }).eq('id', old.id));
+          else await q(sb.from('item_recipe').insert({ fg_item_id: S.ifg, raw_item_id: a.it, qty_per_carton: num(a.q) })); }
+        S.bomEd = null; toast('BOM saved'); vItems();
+      } catch (e) { toast(e.message, false); b.disabled = false; b.textContent = 'Save BOM'; } };
     bindTools('BOM', [['BOM', [{l:'Finished good',f:r=>nm(r.fg_item_id)},{l:'Raw / material',f:r=>nm(r.raw_item_id)},{k:'qty_per_carton',l:'Qty per carton'},{l:'Active',f:r=>r.active?'Yes':'No'}], rec]]);
   }
   $('#v').querySelectorAll('[data-it]').forEach(b => b.onclick = () => { S.itab = b.dataset.it; vItems(); });
