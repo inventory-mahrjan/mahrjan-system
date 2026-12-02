@@ -480,6 +480,12 @@
         var B = await q(c.from('wh_batches').select('*').eq('id', r.batch_id)), L = await q(c.from('wh_lines').select('*').eq('batch_id', r.batch_id));
         return { ok: true, batch: batchOut(m, B[0], L) };
       }
+      if (stage === 'WH_CANCEL') {   // cancel an open batch; reason + supervisor on duty kept on the batch
+        var cb = (await q(c.from('wh_batches').select('id').eq('batch_no', String(p.batch).trim())))[0]; if (!cb) throw new Error('Batch ' + p.batch + ' not found.');
+        var why = String(p.reason || '').trim(); if (!why) throw new Error('Type the reason.');
+        await rpc('wh_cancel', { p_batch: cb.id, p_reason: why + (p.duty ? ' · ' + up(p.duty) : '') });
+        return { ok: true, batch: p.batch };
+      }
       if (stage === 'WH_EDIT') {   // correct an open batch: new qty per issue line, 0 = remove
         var eb = (await q(c.from('wh_batches').select('id').eq('batch_no', String(p.batch).trim())))[0]; if (!eb) throw new Error('Batch ' + p.batch + ' not found.');
         await rpc('wh_issue_edit', { p_batch: eb.id, p_duty: staffId(p.duty), p_lines: (p.lines || []).map(function (l) { return { id: +l.id, qty: Math.max(0, Math.round(num(l.qty))) }; }) });
