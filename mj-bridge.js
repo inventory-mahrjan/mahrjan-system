@@ -445,7 +445,7 @@
     return { no: b.batch_no, type: b.process === 'CLEANING' ? 'C' : 'P', work: b.work_date, shift: b.shift, status: b.status, issuedAt: fmt(b.issued_at), by: nm(b.issued_by), staff: (b.staff_ids || []).map(nm),
       returnedAt: fmt(b.returned_at), recvBy: nm(b.received_by), hours: b.hours == null ? '' : num(b.hours), beyond: b.beyond_shift == null ? '' : num(b.beyond_shift), output: b.output_per_staff_hour == null ? '' : num(b.output_per_staff_hour),
       lines: L.filter(function (l) { return l.batch_id === b.id; }).map(function (l) { var it = m.itemById[l.item_id] || {}, egg = it.item_type === 'RAW_EGG';
-        return { slip: b.batch_no + '-' + l.slip, t: l.line_type, f: cd(l.for_item_id), code: cd(l.item_id), name: it.name || '', raw: egg ? cd(l.item_id) : '', qty: num(l.qty), egg: num(l.egg_pcs),
+        return { id: l.id, slip: b.batch_no + '-' + l.slip, t: l.line_type, f: cd(l.for_item_id), code: cd(l.item_id), name: it.name || '', raw: egg ? cd(l.item_id) : '', qty: num(l.qty), egg: num(l.egg_pcs),
           calc: l.calculated == null ? '' : num(l.calculated), diff: l.difference == null ? '' : num(l.difference), reason: l.reason || '', exp: l.exp_date || '', origin: l.origin || '', n: l.issue_no || 1 }; }) };
   }
   async function whBatches(m) { var c = await sb(), from = new Date(Date.parse(shiftNow().work + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
@@ -479,6 +479,12 @@
         var r = await rpc('wh_issue', { p_branch: m.br.id, p_process: type === 'C' ? 'CLEANING' : 'PRODUCTION', p_duty: staffId(p.duty), p_staff: (p.staff || []).map(staffId), p_lines: lines });
         var B = await q(c.from('wh_batches').select('*').eq('id', r.batch_id)), L = await q(c.from('wh_lines').select('*').eq('batch_id', r.batch_id));
         return { ok: true, batch: batchOut(m, B[0], L) };
+      }
+      if (stage === 'WH_EDIT') {   // correct an open batch: new qty per issue line, 0 = remove
+        var eb = (await q(c.from('wh_batches').select('id').eq('batch_no', String(p.batch).trim())))[0]; if (!eb) throw new Error('Batch ' + p.batch + ' not found.');
+        await rpc('wh_issue_edit', { p_batch: eb.id, p_duty: staffId(p.duty), p_lines: (p.lines || []).map(function (l) { return { id: +l.id, qty: Math.max(0, Math.round(num(l.qty))) }; }) });
+        var BE = await q(c.from('wh_batches').select('*').eq('id', eb.id)), LE = await q(c.from('wh_lines').select('*').eq('batch_id', eb.id));
+        return { ok: true, batch: batchOut(m, BE[0], LE) };
       }
       if (stage === 'WH_RETURN') {
         var b = (await q(c.from('wh_batches').select('*').eq('batch_no', String(p.batch).trim())))[0]; if (!b) throw new Error('Batch ' + p.batch + ' not found.');

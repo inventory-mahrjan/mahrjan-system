@@ -212,7 +212,7 @@
 <script>/* loading % : counts database requests in flight; bar on top + "Loading… NN%" */
 (function(){var S=0,D=0,P=0,bar,lab,t;function ui(){if(!bar){bar=document.createElement('div');bar.style.cssText='position:fixed;top:0;left:0;height:3px;background:#1B4332;z-index:9999;transition:width .2s;width:0';lab=document.createElement('div');lab.style.cssText='position:fixed;top:8px;right:12px;z-index:9999;background:#1B4332;color:#fff;font:600 12px system-ui;padding:3px 9px;border-radius:10px';document.body.appendChild(bar);document.body.appendChild(lab);}var on=S>D;bar.style.width=(on?P:100)+'%';bar.style.opacity=lab.style.opacity=on?1:0;lab.textContent='Loading… '+P+'%';document.querySelectorAll('.mjpct').forEach(function(e){e.textContent=P+'%';});}
 function step(){P=Math.max(P,Math.min(99,Math.round(D/Math.max(S,1)*100)));if(S===D){P=100;clearTimeout(t);t=setTimeout(function(){if(S===D){S=D=P=0;}},400);}if(document.body)ui();}
-var F=window.fetch;window.fetch=function(u){var sup=/supabase\.co/.test(String(u&&u.url||u));if(!sup)return F.apply(this,arguments);if(S===D){S=D=P=0;}S++;step();var r=F.apply(this,arguments);r.then(function(){D++;step();},function(){D++;step();});return r;};})();</script><script>window.MJ_AUTH_KEY = 'sb-xhndwjkqfqmmpfcglqzu-auth-token';</script><script src="mj-bridge.js?v=35"></script><script src="old-sheets.js?v=13"></script><script src="old-views.js?v=13"></script>
+var F=window.fetch;window.fetch=function(u){var sup=/supabase\.co/.test(String(u&&u.url||u));if(!sup)return F.apply(this,arguments);if(S===D){S=D=P=0;}S++;step();var r=F.apply(this,arguments);r.then(function(){D++;step();},function(){D++;step();});return r;};})();</script><script>window.MJ_AUTH_KEY = 'sb-xhndwjkqfqmmpfcglqzu-auth-token';</script><script src="mj-bridge.js?v=36"></script><script src="old-sheets.js?v=13"></script><script src="old-views.js?v=13"></script>
 <script type="module">
 import { createClient } from './vendor/supabase-2.119.2.esm.js';
 
@@ -663,7 +663,7 @@ async function vWarehouse(){ const __t = S.nav;
       ${bs.map(b => `<tr><td class="l">${esc(b.batch_no)}</td><td>${b.shift}</td><td><span class="st ${b.status==='CLOSED'?'CLOSED':b.status==='ISSUED'?'LOADED':''}">${b.status}</span></td>
         <td class="l">${b.staff_ids.map(nm).join(', ')}</td><td class="l">${esc(nm(b.issued_by))}</td><td>${num(b.issued_egg_pcs)}</td><td>${b.fg_packs!=null?num(b.fg_packs):''}</td>
         <td>${b.broken_pcs!=null?num(b.broken_pcs):''}</td><td>${b.waste_pcs!=null?num(b.waste_pcs):''}</td><td class="${num(b.egg_diff)?'bad':''}">${b.egg_diff!=null?num(b.egg_diff):''}</td>
-        <td>${b.hours!=null?num(b.hours):''}</td><td>${b.output_per_staff_hour!=null?num(b.output_per_staff_hour):''}</td><td style="white-space:nowrap"><button data-b="${b.id}">Lines</button>${b.status==='ISSUED'&&canE('wh')?` <button class="p" data-add="${b.id}">Add material</button>`:''}</td></tr>`).join('')}
+        <td>${b.hours!=null?num(b.hours):''}</td><td>${b.output_per_staff_hour!=null?num(b.output_per_staff_hour):''}</td><td style="white-space:nowrap"><button data-b="${b.id}">Lines</button>${b.status==='ISSUED'&&canE('wh')?` <button class="p" data-add="${b.id}">Add material</button> <button data-ed="${b.id}">Edit</button>`:''}</td></tr>`).join('')}
     </table></div>` : '<p class="muted">No batches for this work date.</p>'}</div><div id="wl"></div>`;
   $('#v').querySelectorAll('[data-b]').forEach(btn => btn.onclick = async () => {
     const b = bs.find(x => x.id === +btn.dataset.b), L = await q(sb.from('wh_lines').select('*').eq('batch_id', b.id).order('id'));
@@ -673,6 +673,31 @@ async function vWarehouse(){ const __t = S.nav;
         <td class="l">${esc(item(l.item_id).short_name||item(l.item_id).name)}</td><td>${num(l.qty)}</td><td>${num(l.egg_pcs)||''}</td><td>${l.calculated!=null?num(l.calculated):''}</td>
         <td class="${num(l.difference)?'bad':''}">${l.difference!=null?num(l.difference):''}</td><td class="l">${esc(l.reason||'')}</td><td>${l.exp_date||''}</td><td class="l">${esc(l.origin||'')}</td></tr>`).join('')}
     </table></div>${b.cancel_reason?`<p class="muted">Cancelled: ${esc(b.cancel_reason)}</p>`:''}</div>`;
+  });
+  // edit an open batch: change the qty of any issued line or remove it; logged in wh_issue_edits
+  $('#v').querySelectorAll('[data-ed]').forEach(btn => btn.onclick = async () => {
+    const b = bs.find(x => x.id === +btn.dataset.ed), unit = b.process === 'PRODUCTION' ? 'pcs' : 'packs';
+    const L = (await q(sb.from('wh_lines').select('*').eq('batch_id', b.id).eq('slip', 'I1').order('id'))).filter(l => String(l.line_type).startsWith('ISSUE'));
+    const duty = S.staff.filter(s => s.active && ['ACCOUNTANT','RECEIVER'].includes(s.role) && (s.branch_id == null || s.branch_id === b.branch_id));
+    const d = document.createElement('dialog'); d.className = 'udlg';
+    d.innerHTML = `<form method="dialog"><h3 style="margin-top:0">Edit batch · ${esc(b.batch_no)}</h3>
+      <p class="muted" style="margin:0">Change a qty, or tick Remove. Allowed only before the return.</p>
+      <label>Supervisor on duty<select name="duty">${duty.map(s => `<option value="${s.id}" ${s.id===S.me.id?'selected':''}>${esc(s.name)} · ${esc(RN(s.role))}</option>`).join('')}</select></label>
+      <div class="tw"><table><tr><th class="l">Item</th><th class="l">For</th><th>Issue</th><th>Qty (${unit})</th><th>Remove</th></tr>
+      ${L.map(l => `<tr><td class="l">${esc(item(l.item_id).short_name||item(l.item_id).name)}</td><td class="l">${esc(item(l.for_item_id).short_name||item(l.for_item_id).name||'')}</td>
+        <td>${(l.issue_no||1)>1?'Additional '+((l.issue_no||1)-1):'Original'}</td><td><input type="number" min="0" style="width:90px" data-eq="${l.id}" data-old="${num(l.qty)}" value="${num(l.qty)}"></td>
+        <td><input type="checkbox" data-erm="${l.id}"></td></tr>`).join('')}</table></div><p class="bad st"></p>
+      <div class="row" style="justify-content:flex-end;margin:0"><button value="cancel" formnovalidate>Cancel</button><button class="p" id="edsv" value="ok">Save corrections</button></div></form>`;
+    document.body.append(d); const f = d.querySelector('form');
+    d.querySelector('#edsv').onclick = async ev => { ev.preventDefault(); const st = d.querySelector('.st'); st.textContent = '';
+      const lines = [...d.querySelectorAll('[data-eq]')].map(x => ({ id: +x.dataset.eq, qty: d.querySelector(`[data-erm="${x.dataset.eq}"]`).checked ? 0 : Math.max(0, Math.round(num(x.value))), old: num(x.dataset.old) }))
+        .filter(l => l.qty !== l.old).map(({ id, qty }) => ({ id, qty }));
+      if (!lines.length) { st.textContent = 'No change to save.'; return; }
+      if (!f.duty.value) { st.textContent = 'Choose the supervisor on duty.'; return; }
+      ev.target.disabled = true;
+      try { const r = await rpc('wh_issue_edit', { p_batch: b.id, p_duty: +f.duty.value, p_lines: lines }); d.close(); toast(`${r.batch_no} corrected · ${r.changed} line(s)`); vWarehouse(); }
+      catch (e) { st.textContent = e.message || String(e); ev.target.disabled = false; } };
+    d.addEventListener('close', () => d.remove()); d.showModal();
   });
   // additional issue: extra raw egg / material (production) or packs (cleaning) into a batch that has no return yet
   $('#v').querySelectorAll('[data-add]').forEach(btn => btn.onclick = async () => {
