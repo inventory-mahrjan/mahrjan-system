@@ -34,6 +34,6 @@ begin
 end $$;
 revoke all on function public.wh_issue_edit(bigint, bigint, jsonb) from public, anon;
 grant execute on function public.wh_issue_edit(bigint, bigint, jsonb) to authenticated;
-grant execute on function public.sales_line_owner_ok to anon;
-grant execute on function public.cash_day_locked to anon;
+grant execute on function public.sales_line_owner_ok to public;
+grant execute on function public.cash_day_locked to public;
 notify pgrst, 'reload schema';
