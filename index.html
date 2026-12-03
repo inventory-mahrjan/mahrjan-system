@@ -100,6 +100,28 @@
   .card>.muted:first-of-type{margin-top:-10px}
   footer{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--muted);padding-top:8px}
   .notice{font-size:13px;color:#5f5233;background:#faf6ea;border:1px solid #efe5c8;border-radius:8px;padding:10px 14px;line-height:1.5}
+  /* CEO sales dashboard (Summary > Overview) */
+  .ceo{font-variant-numeric:tabular-nums}.ceo .ctop{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .ceo .eyebrow{font-size:11px;letter-spacing:.12em;color:#10783B;font-weight:700}.ceo h1{font-size:24px;color:#0E3B26;margin:3px 0 0}.ceo .asof{font-size:12px;color:#6b756f;margin-top:5px}.ceo .asof b{color:#1b8a4a}
+  .ceo .flt{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ceo .seg{display:flex;border:1px solid #e3e8e5;border-radius:8px;overflow:hidden;background:#fff}.ceo .seg span{padding:8px 11px;font-size:12px;font-weight:700;color:#6b756f;cursor:pointer}.ceo .seg .on{background:#0E3B26;color:#fff}
+  .ceo .ckpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:14px}@media(max-width:1300px){.ceo .ckpis{grid-template-columns:repeat(3,1fr)}}@media(max-width:700px){.ceo .ckpis{grid-template-columns:repeat(2,1fr)}}
+  .ceo .ck,.ceo .cc{background:#fff;border:1px solid #e3e8e5;border-radius:12px;padding:13px 14px;min-width:0}.ceo .ck svg{display:block;width:100%;margin-top:6px}
+  .ceo .kl{font-size:10.5px;letter-spacing:.08em;color:#6b756f;font-weight:700}.ceo .kv{font-size:26px;font-weight:800;color:#0E3B26;letter-spacing:-.02em;margin-top:6px}.ceo .kv small{font-size:13px;color:#6b756f;margin-left:3px}
+  .ceo .kd{font-size:12px;font-weight:700;margin-top:3px}.ceo .kn{font-size:11px;color:#6b756f;margin-top:3px}.ceo .mu{color:#6b756f}
+  .ceo .cgrid{display:grid;gap:14px;margin-bottom:14px}.ceo .g21{grid-template-columns:2fr 1fr}.ceo .g3{grid-template-columns:1fr 1fr 1fr}.ceo .g2{grid-template-columns:1fr 1fr}@media(max-width:1100px){.ceo .g21,.ceo .g3,.ceo .g2{grid-template-columns:1fr}}
+  .ceo .ct{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}.ceo .ct h3{font-size:14px;color:#0E3B26;margin:0}.ceo .ct>span{font-size:11px;color:#6b756f}
+  .ceo .legend{display:flex;gap:12px;font-size:11px;color:#6b756f;flex-wrap:wrap}.ceo .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px;background:#10783B}.ceo .legend i.fcl{background:none;border-top:2px dashed #10783B;height:0}
+  .ceo .cchart{width:100%;height:auto;display:block}.ceo .cchart text{font-size:10px;fill:#8a948e}
+  .ceo .t{width:100%;border-collapse:collapse;font-size:12.5px}.ceo .t th{font-size:10px;letter-spacing:.06em;color:#6b756f;text-align:right;padding:6px;border-bottom:1px solid #e3e8e5;font-weight:700;background:none;text-transform:none}
+  .ceo .t td{text-align:right;padding:7px 6px;border-bottom:1px solid #f0f3f1}.ceo .t .l{text-align:left}.ceo .t tr.tt td{border-top:1px solid #e3e8e5;border-bottom:0;font-weight:700}
+  .ceo .tag{font-size:9.5px;color:#6b756f;border:1px solid #e3e8e5;border-radius:4px;padding:1px 4px;margin-left:5px}
+  .ceo .bar{position:relative;height:16px;background:#f2f5f3;border-radius:3px;min-width:90px}.ceo .bar div{position:absolute;left:0;top:0;height:16px;border-radius:3px}.ceo .bar .pf{top:5px;height:6px;background:#FFCE12}
+  .ceo .lg i{display:inline-block;width:10px;height:9px;border-radius:2px;margin:0 3px 0 8px;vertical-align:middle}.ceo .lg i.y{height:4px;background:#FFCE12}
+  .ceo .mini{display:inline-block;width:56px;height:6px;background:#eef2ef;border-radius:3px;margin-right:6px;vertical-align:middle}.ceo .mini div{height:6px;border-radius:3px;background:#10783B}
+  .ceo .big{font-size:30px;font-weight:800;color:#0E3B26}.ceo .pb{height:10px;background:#eef2ef;border-radius:5px;margin:10px 0 4px}
+  .ceo .al{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #f0f3f1;font-size:12.5px}.ceo .al i{flex:none;width:4px;border-radius:2px}.ceo .al .mu{font-size:11.5px;margin-top:2px}
+  .ceo .foot{font-size:10.5px;color:#9aa39e;margin:2px 0 14px}
+  @media print{.ceo .ck,.ceo .cc{break-inside:avoid}.ceo .ckpis{grid-template-columns:repeat(3,1fr)}.ceo .g21,.ceo .g3{grid-template-columns:1fr}}
   .ovtop{display:grid;grid-template-columns:1.1fr 1.2fr 1fr 1.3fr;gap:14px} @media(max-width:1300px){.ovtop{grid-template-columns:1fr 1fr}} @media(max-width:700px){.ovtop{grid-template-columns:1fr}}
   .ovtop .card{padding:16px 18px} .ovtop h3{font-size:14px;margin:0 0 10px} .ovwel{display:flex;align-items:center;gap:14px}
   .ovna{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line);cursor:pointer} .ovna:hover{color:var(--accent)} .ovna b.warn{color:var(--amb)}
@@ -1065,7 +1087,7 @@ const clearCache = () => Object.keys(RC).forEach(k => { if (Date.now() - RC[k].t
 const rk = () => S.brs.join(',') + '|' + S.from + '|' + S.date;
 const getDays = () => cached('d' + rk(), () => fetchAll(() => sb.from('van_day').select('*').in('branch_id', S.brs).gte('business_date', S.from).lte('business_date', S.date).order('business_date')));
 const getSales = () => cached('s' + rk(), () => perDay(S.from, S.date, d => sb.from('sales_lines')
-  .select('tran_date,invoice_no,line_no,tran_type,tender_type,sales_executive,itrade_user,salesman_id,customer_code,customer_name,customer_id,item_code,item_name,item_id,unit,qty_base,gross,disc,net,vat,net_incl_vat,profit,van_day_id')
+  .select('tran_date,invoice_no,line_no,tran_type,tender_type,sales_executive,itrade_user,salesman_id,customer_code,customer_name,customer_id,item_code,item_name,item_id,unit,qty_base,gross,disc,net,vat,net_incl_vat,profit,van_day_id,branch_id')
   .in('branch_id', S.brs).eq('cancelled', false).eq('tran_date', d).order('id')));
 const getItems = days => cached('i' + rk(), () => byIds('v_van_day_items', '*', 'van_day_id', days.map(d => d.id)));
 const getCash  = days => cached('c' + rk(), () => byIds('v_van_day_cash', '*', 'van_day_id', days.map(d => d.id)));
@@ -1141,75 +1163,143 @@ async function ovTop(__t){
     <div class="card"><h3>Needs action</h3>${need.map(([l,v,k]) => `<div class="ovna" data-go="${k}"><span>${esc(l)}</span><b class="${typeof v === 'number' && v ? 'warn' : ''}">${v}</b></div>`).join('')}</div>
     <div class="card"><h3>Quick reports</h3><div class="ovqr">${QR.map(([k,l]) => `<button data-go="${k}">${esc(l)}</button>`).join('')}</div></div>
     <div class="card"><h3>Today's activity</h3><div class="ovlog">${ev.length ? ev.slice(0, 7).map(([t,k,x]) => `<div><i>${esc(t)}</i><b class="k${k[0]}">${esc(k)}</b> ${esc(x)}</div>`).join('') : '<p class="muted">Nothing posted yet today.</p>'}</div></div>`;
-  $('#v').prepend(el);
+  $('#v').append(el);
   el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (!tabsFor().some(t => t[0] === b.dataset.go)) return; S.tab = b.dataset.go; S.dayId = null; render(); });
 }
-async function vOverview0(){ const __t = S.nav; if (S.ovCmp == null) S.ovCmp = '';   // default: only the selected days, no comparison
-  loading();
+async function vOverview0(){ const __t = S.nav; if (!S.ovCmp) S.ovCmp = 'lm';   // CEO sales dashboard; compare with the same dates last month by default
+  loading(); document.getElementById('ovcmp')?.remove();
   const [sales, days] = await Promise.all([getSales(), getDays()]);
-  const [cash, coll, exp] = await Promise.all([getCash(days), getColl(days), getExp(days)]);
-  const cr = sales.filter(r => r.tran_type === 'CR'), rt = sales.filter(r => r.tran_type !== 'CR');
-  const sum = (a, k) => a.reduce((x, r) => x + num(r[k]), 0);
-  const tNet = sum(sales,'net_incl_vat'), tCr = sum(cr,'net_incl_vat'), tRt = -sum(rt,'net_incl_vat'), tPr = sum(sales,'profit'), tColl = sum(coll,'amount'), tExp = sum(exp,'amount');
-  const tCash = sum(cr.filter(r=>r.tender_type==='Cash'),'net_incl_vat'), tCred = sum(cr.filter(r=>r.tender_type==='Credit'),'net_incl_vat'), credPct = tCash + tCred ? tCred / (tCash + tCred) * 100 : 0;
-  const byDay = aggregate(sales, r => r.tran_date, r => ({ d:r.tran_date, net:0 }), (o,r) => o.net += num(r.net_incl_vat)).sort((a,b) => a.d < b.d ? -1 : 1);
-  const all = []; for (let d = S.from; d <= S.date; d = addDays(d, 1)) all.push(byDay.find(x => x.d === d) || { d, net:0 });
-  const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], wd = d => WD[new Date(d + 'T00:00:00Z').getUTCDay()];
-  const sold = all.filter(d => d.net > 0), avg = sold.length ? sold.reduce((a,d) => a + d.net, 0) / sold.length : 0, best = sold.reduce((m,d) => d.net > (m?.net || 0) ? d : m, null);
-  const mx = Math.max(1, ...all.map(d => d.net)), kf = v => v >= 1000 ? Math.round(v / 1000) + 'k' : v ? Math.round(v) : '', tdy = today();
-  const chart = byDay.length ? `<div class="ovleg"><span><i style="background:#F2C94C"></i>Best day</span><span><i style="background:#1B4332"></i>Above average</span><span><i style="background:#8FB59C"></i>Below average</span><span><i style="background:#d8dad5"></i>No sales</span><span><i class="dash"></i>Daily average</span></div>
-    <div class="dbars">${all.map(d => { const h = Math.max(0, d.net) / mx * 100, col = !d.net ? '' : d === best ? '#F2C94C' : d.net >= avg ? '#1B4332' : '#8FB59C';
-      const lab = !d.net ? (d.d === tdy ? 'pending' : wd(d.d)) : '';
-      return `<div title="${wd(d.d)} ${d.d}: AED ${money(d.net)}"><span class="bw">${avg ? `<s class="avl" style="bottom:${(avg / mx * 88).toFixed(2)}%"></s>` : ''}<em>${d.net ? kf(d.net) : `<span class="ovz">${lab}</span>`}</em><i class="${d.net ? '' : 'z'}" style="height:${d.net ? Math.max(h * 0.88, 1) : 1}%${col ? ';background:' + col : ''}"></i></span><b>${d.d.slice(8)}</b></div>`; }).join('')}</div>` : '<p class="muted">No sales imported for this period.</p>';
-  const rtBy = {}; rt.forEach(r => { const n = saleName(r); rtBy[n] = (rtBy[n] || 0) - num(r.net_incl_vat); });
-  const sm = aggregate(sales, saleName, r => ({ name:saleName(r), net:0, gross:0, inv:new Set(), cust:new Set() }), (o,r) => { o.net += num(r.net_incl_vat); if (r.tran_type === 'CR') { o.gross += num(r.net_incl_vat); o.inv.add(r.invoice_no); o.cust.add(r.customer_code); } })
-    .map(o => ({ ...o, invoices:o.inv.size, customers:o.cust.size, share:tNet ? o.net / tNet * 100 : 0, retPct:o.gross ? (rtBy[o.name] || 0) / o.gross * 100 : 0, avgInv:o.inv.size ? o.gross / o.inv.size : 0 })).sort((a,b) => b.net - a.net);
-  const it = aggregate(sales, r => r.item_id || r.item_code, r => ({ name:r.item_id ? iNm(r.item_id) : r.item_name, qty:0, net:0 }), (o,r) => { o.qty += num(r.qty_base); o.net += num(r.net_incl_vat); }).sort((a,b) => b.net - a.net).slice(0, 15);
-  const custN = new Set(cr.map(r => r.customer_code).filter(Boolean)).size, crInv = new Set(cr.map(r => r.invoice_no)).size;
-  const dl = k => `<span class="ovd" data-k="${k}"></span>`;
-  if (__t !== S.nav) return; $('#v').innerHTML = `<div class="kpis">
-      ${kpi('Net sales', 'AED ' + money(tNet), 'incl. VAT, after returns' + dl('net'))}
-      ${kpi('Sales', 'AED ' + money(tCr), new Set(cr.map(r => r.invoice_no)).size + ' invoices' + dl('cr'))}
-      ${kpi('Returns', 'AED ' + money(tRt), new Set(rt.map(r => r.invoice_no)).size + ' returns · ' + (tCr ? (tRt / tCr * 100).toFixed(1) : '0.0') + '% of sales' + dl('rt'))}
-      <div class="kpi"><span>Cash / credit</span><div class="ovdonut"><svg width="58" height="58" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="15.915" fill="none" stroke="#1B4332" stroke-width="7"></circle><circle cx="21" cy="21" r="15.915" fill="none" stroke="#F2C94C" stroke-width="7" stroke-dasharray="${credPct.toFixed(2)} ${(100 - credPct).toFixed(2)}"></circle></svg>
-        <div><b>${credPct.toFixed(0)}% credit</b><div class="lg"><i style="background:#1B4332"></i>Cash ${money(tCash)}<br><i style="background:#F2C94C"></i>Credit ${money(tCred)}</div></div></div></div>
-      ${kpi('Collections', 'AED ' + money(tColl), coll.length + ' receipts' + dl('coll'))}
-      ${kpi('Expenses', 'AED ' + money(tExp), exp.length + ' lines' + dl('exp'))}
-      ${kpi('Customers served', custN.toLocaleString('en-US'), 'avg AED ' + money(custN ? tCr / custN : 0) + ' per customer · ' + (custN ? (crInv / custN).toFixed(1) : '0') + ' invoices each' + dl('cu'))}
-      ${kpi('Profit', 'AED ' + money(tPr), 'margin ' + (tNet ? (tPr / tNet * 100).toFixed(1) : '0.0') + '% of net sales' + dl('pr'))}</div>
-    <div class="card"><div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:4px"><h3 style="margin:0">Daily net sales (AED)</h3><span class="muted">Average per selling day AED ${money(avg)}${best ? ` · best ${wd(best.d)} ${best.d} AED ${money(best.net)}` : ''}</span></div>${chart}</div>
-    <div class="card"><h3>Salesman performance</h3>${table([{k:'name',l:'Salesman',left:1},{k:'customers',l:'Customers',sum:1},{k:'invoices',l:'Invoices',sum:1},
-      {k:'avgInv',l:'Avg invoice',money:1},{k:'retPct',l:'Returns %',html:r => `<span class="${r.retPct > 5 ? 'bad' : ''}">${r.retPct.toFixed(1)}%</span>`},
-      {k:'share',l:'Share',left:1,html:r => `<span class="ovshare"><i style="width:${Math.max(0, Math.min(100, r.share)).toFixed(1)}%"></i></span>${r.share.toFixed(1)}%`},
-      {k:'net',l:'Net sales AED',money:1,sum:1}], sm)}</div>
-    <div class="card"><h3>Top items</h3>${table([{k:'name',l:'Item',left:1},{k:'qty',l:'Qty (pk / pcs)',sum:1},{k:'net',l:'Net sales AED',money:1,sum:1}], it)}</div>`;
-  document.getElementById('ovcmp')?.remove();   // compare buttons sit in the page header, next to Company; click again to switch off
-  const ha = document.querySelector('.header-actions'); if (ha) { ha.insertAdjacentHTML('afterbegin', `<div class="cobox noprint" id="ovcmp">Compare with<div class="rtabs"><button data-c="prev" class="${S.ovCmp === 'prev' ? 'on' : ''}">Previous same number of days</button><button data-c="lm" class="${S.ovCmp === 'lm' ? 'on' : ''}">Same dates last month (MTD)</button></div></div>`);
-    $('#ovcmp').querySelectorAll('button').forEach(b => b.onclick = () => { S.ovCmp = S.ovCmp === b.dataset.c ? '' : b.dataset.c; vOverview(); }); }
-  if (!S.ovCmp) { document.querySelectorAll('.ovd').forEach(el => el.textContent = ''); return; }
-  // comparison with the previous period of the same length — loaded after the page shows, so the page stays fast
-  const pend = all.length > 1 && all[all.length - 1].d === tdy && !all[all.length - 1].net, n = all.length - (pend ? 1 : 0), cTo = addDays(S.date, pend ? -1 : 0);
+  const coll = await getColl(days);
+  if (__t !== S.nav) return;
+  const tdy = today(), sum = (a, k) => a.reduce((x, r) => x + num(r[k]), 0), MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const all = []; for (let d = S.from; d <= S.date; d = addDays(d, 1)) all.push(d);
+  const pend = S.date === tdy && !sales.some(r => r.tran_date === tdy), cTo = pend && all.length > 1 ? addDays(S.date, -1) : S.date, n = all.filter(d => d <= cTo).length;
   const lastMonth = d => { const y = +d.slice(0, 4), mo = +d.slice(5, 7), py = mo === 1 ? y - 1 : y, pm = mo === 1 ? 12 : mo - 1, last = new Date(Date.UTC(py, pm, 0)).getUTCDate();
     return `${py}-${String(pm).padStart(2, '0')}-${String(Math.min(+d.slice(8), last)).padStart(2, '0')}`; };
-  let pTo, pFrom, pLab;
-  if (S.ovCmp === 'lm') { pFrom = lastMonth(S.from); pTo = lastMonth(cTo); pLab = 'same dates last month (' + pFrom + ' – ' + pTo + ')'; }
-  else { pTo = addDays(S.from, -1); pFrom = addDays(S.from, -n); pLab = 'previous ' + n + ' days (' + pFrom + ' – ' + pTo + ')'; }
-  const key = 'pv3' + S.brs.join(',') + '|' + pFrom + '|' + pTo;
-  try {
-    const pv = await cached(key, async () => {
-      const [ps, pd] = await Promise.all([
-        perDay(pFrom, pTo, d => sb.from('sales_lines').select('tran_type,net_incl_vat,profit,customer_code').in('branch_id', S.brs).eq('cancelled', false).eq('tran_date', d)),
-        fetchAll(() => sb.from('van_day').select('id').in('branch_id', S.brs).gte('business_date', pFrom).lte('business_date', pTo))]);
-      const ids = pd.map(d => d.id), [pc, pe] = ids.length ? await Promise.all([byIds('collections', 'amount', 'van_day_id', ids), byIds('expenses', 'amount', 'van_day_id', ids)]) : [[], []];
-      const pcr = ps.filter(r => r.tran_type === 'CR');
-      return { cu:new Set(pcr.map(r => r.customer_code).filter(Boolean)).size, net:sum(ps,'net_incl_vat'), cr:sum(pcr,'net_incl_vat'), rt:-sum(ps.filter(r => r.tran_type !== 'CR'),'net_incl_vat'), pr:sum(ps,'profit'), coll:sum(pc,'amount'), exp:sum(pe,'amount') };
-    });
-    if (__t !== S.nav) return;
-    const cur = { cu:custN, net:tNet, cr:tCr, rt:tRt, pr:tPr, coll:tColl, exp:tExp }, lowGood = { rt:1, exp:1 };
-    document.querySelectorAll('.ovd').forEach(el => { const k = el.dataset.k, a = cur[k], b = pv[k]; if (!b) { el.textContent = k === 'net' ? 'No earlier figures to compare yet' : ''; return; }
-      const ch = (a - b) / Math.abs(b) * 100, up = ch >= 0, good = lowGood[k] ? !up : up;
-      el.className = 'ovd ' + (Math.abs(ch) < 0.05 ? '' : good ? 'up' : 'dn'); el.textContent = (up ? '▲ ' : '▼ ') + Math.abs(ch).toFixed(1) + '% vs ' + pLab + (pend ? ', today left out until imported' : ''); });
-  } catch (e) { document.querySelectorAll('.ovd').forEach(el => el.textContent = ''); }
+  const pFrom = S.ovCmp === 'lm' ? lastMonth(S.from) : addDays(S.from, -n), pTo = S.ovCmp === 'lm' ? lastMonth(cTo) : addDays(S.from, -1);
+  const pS = S.ovCmp === 'lm' ? MN[+pFrom.slice(5, 7) - 1] : 'prev ' + n + 'd';
+  const pv = await cached('pv5' + S.brs.join(',') + '|' + pFrom + '|' + pTo, async () => {
+    const [ps, pd] = await Promise.all([
+      perDay(pFrom, pTo, d => sb.from('sales_lines').select('tran_date,tran_type,net_incl_vat,profit,customer_code,salesman_id,sales_executive,itrade_user,item_id,item_name,branch_id').in('branch_id', S.brs).eq('cancelled', false).eq('tran_date', d)),
+      fetchAll(() => sb.from('van_day').select('id,branch_id').in('branch_id', S.brs).gte('business_date', pFrom).lte('business_date', pTo))]);
+    const ids = pd.map(d => d.id); return { s:ps, d:pd, c:ids.length ? await byIds('collections', 'amount,van_day_id', 'van_day_id', ids) : [] };
+  }).catch(() => null);
+  if (__t !== S.nav) return;
+  const M = (rows, cl) => { const cr = rows.filter(r => r.tran_type === 'CR'), tot = sum(cr, 'net_incl_vat'), ret = -sum(rows.filter(r => r.tran_type !== 'CR'), 'net_incl_vat'), net = sum(rows, 'net_incl_vat'), pr = sum(rows, 'profit');
+    const cus = new Set(cr.map(r => r.customer_code).filter(Boolean)), vis = new Set(cr.map(r => r.customer_code + '|' + r.tran_date)).size, cred = sum(cr.filter(r => r.tender_type === 'Credit'), 'net_incl_vat');
+    return { tot, ret, net, pr, mg:net ? pr / net * 100 : 0, rp:tot ? ret / tot * 100 : 0, cus, cu:cus.size, vis, avg:vis ? tot / vis : 0, coll:sum(cl, 'amount'), cred, credP:tot ? cred / tot * 100 : 0 }; };
+  const C = M(sales, coll), P = pv && pv.s.length ? M(pv.s, pv.c) : null;
+  const pct = (a, b) => b ? (a - b) / Math.abs(b) * 100 : null, sg = v => (v >= 0 ? '+' : '') + v.toFixed(1);
+  const fk = v => { const a = Math.abs(v); return a >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : a >= 1e3 ? (v / 1e3).toFixed(1) + 'K' : Math.round(v).toLocaleString('en-US'); };
+  const fm = v => fk(v).replace(/([MK])$/, '<small>$1</small>');
+  const dl = (ch, low, unit = '%') => ch == null ? `<div class="kd mu">no ${esc(pS)} figures yet</div>` : `<div class="kd" style="color:${(ch >= 0) !== !!low ? '#1b8a4a' : '#b4412f'}">${ch >= 0 ? '▲ ' : '▼ '}${sg(ch)}${unit} vs ${esc(pS)}</div>`;
+  const vsC = ch => ch == null ? '<span class="mu">—</span>' : `<span style="color:${ch >= 0 ? '#1b8a4a' : '#b4412f'}">${sg(ch)}%</span>`;
+  // daily series for the sparklines
+  const dayOf = {}; days.forEach(d => dayOf[d.id] = d.business_date);
+  const byD = {}; sales.forEach(r => (byD[r.tran_date] = byD[r.tran_date] || []).push(r));
+  const clD = {}; coll.forEach(c => { const d = dayOf[c.van_day_id]; if (d) (clD[d] = clD[d] || []).push(c); });
+  const DS = all.filter(d => d <= cTo).map(d => M(byD[d] || [], clD[d] || []));
+  const spark = k => { const v = DS.map(x => x[k]); if (v.length < 2) return ''; const mx = Math.max(...v), mn = Math.min(...v), rg = mx - mn || 1;
+    const pts = v.map((y, i) => (i / (v.length - 1) * 110).toFixed(1) + ',' + (27 - (y - mn) / rg * 24).toFixed(1)).join(' ');
+    return `<svg viewBox="0 0 110 30" preserveAspectRatio="none" height="30"><polygon points="0,30 ${pts} 110,30" fill="#10783B" opacity=".08"/><polyline points="${pts}" fill="none" stroke="#10783B" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`; };
+  const newC = P ? [...C.cus].filter(c => !P.cus.has(c)).length : null, lost = P ? [...P.cus].filter(c => !C.cus.has(c)).length : null;
+  const ck = (l, v, d, nt, k) => `<div class="ck"><div class="kl">${l}</div><div class="kv">${v}</div>${d}<div class="kn">${nt}</div>${spark(k)}</div>`;
+  const kpis = [
+    ck('NET SALES', fm(C.net), dl(P && pct(C.net, P.net)), 'after returns · AED', 'net'),
+    ck('GROSS PROFIT', fm(C.pr), dl(P && pct(C.pr, P.pr)), `margin ${C.mg.toFixed(1)}%${P ? ` (${sg(C.mg - P.mg)} pp)` : ''}`, 'pr'),
+    ck('RETURNS', C.rp.toFixed(1) + '<small>%</small>', dl(P && C.rp - P.rp, 1, ' pp'), `${fk(C.ret)} AED of ${fk(C.tot)} billed`, 'rp'),
+    ck('COLLECTIONS', fm(C.coll), dl(P && pct(C.coll, P.coll)), `credit sales ${fk(C.cred)} · ${C.credP.toFixed(0)}%`, 'coll'),
+    ck('CUSTOMERS SERVED', C.cu.toLocaleString('en-US'), P ? `<div class="kd" style="color:${C.cu >= P.cu ? '#1b8a4a' : '#b4412f'}">${C.cu >= P.cu ? '▲ +' : '▼ '}${C.cu - P.cu} vs ${esc(pS)}</div>` : dl(null), `${C.vis.toLocaleString('en-US')} visits${newC != null ? ` · ${newC} new` : ''}`, 'cu'),
+    ck('AVG SALE PER VISIT', fm(C.avg), dl(P && pct(C.avg, P.avg)), 'billed ÷ customer visits · AED', 'avg')].join('');
+  // month-to-date / period chart: cumulative net now vs compare period, daily bars, forecast to month end
+  const dim = new Date(Date.UTC(+S.from.slice(0, 4), +S.from.slice(5, 7), 0)).getUTCDate();
+  const isMTD = S.from.slice(8) === '01' && S.date.slice(0, 7) === S.from.slice(0, 7) && S.from.slice(0, 7) === tdy.slice(0, 7);
+  const X = isMTD ? Array.from({ length:dim }, (_, i) => S.from.slice(0, 8) + String(i + 1).padStart(2, '0')) : all;
+  let cc = 0; const cum = X.map(d => d <= cTo ? (cc += sum(byD[d] || [], 'net_incl_vat')) : null);
+  const pByD = {}; (pv?.s || []).forEach(r => pByD[r.tran_date] = (pByD[r.tran_date] || 0) + num(r.net_incl_vat));
+  const pDates = []; if (P) for (let d = pFrom; d <= pTo; d = addDays(d, 1)) pDates.push(d);
+  let pc = 0; const pcum = pDates.map(d => pc += pByD[d] || 0);
+  const rate = n ? C.net / n : 0, fc = isMTD ? rate * dim : null;
+  const W = 760, H = 230, L = 46, B = 22, T = 10, ymax = Math.max(1, ...cum.filter(v => v != null), ...pcum, fc || 0) * 1.05, xs = i => L + (X.length > 1 ? i / (X.length - 1) : .5) * (W - L - 8), ys = v => H - B - v / ymax * (H - B - T);
+  const dly = X.map(d => d <= cTo ? sum(byD[d] || [], 'net_incl_vat') : 0), dmx = Math.max(1, ...dly), bw = Math.max(2, (W - L - 8) / X.length * .6);
+  const line = (arr, st) => { const p = arr.map((v, i) => v == null ? null : xs(i).toFixed(1) + ',' + ys(v).toFixed(1)).filter(Boolean); return p.length > 1 ? `<polyline points="${p.join(' ')}" fill="none" ${st}/>` : ''; };
+  const li = cum.reduce((a, v, i) => v != null ? i : a, -1);
+  const svg = `<svg viewBox="0 0 ${W} ${H}" class="cchart">${[0, .25, .5, .75, 1].map(f => `<line x1="${L}" x2="${W - 8}" y1="${ys(ymax * f)}" y2="${ys(ymax * f)}" stroke="#eef2ef"/><text x="${L - 6}" y="${ys(ymax * f) + 3}" text-anchor="end">${fk(ymax * f)}</text>`).join('')}
+    ${dly.map((v, i) => v > 0 ? `<rect x="${(xs(i) - bw / 2).toFixed(1)}" y="${(H - B - v / dmx * 60).toFixed(1)}" width="${bw.toFixed(1)}" height="${(v / dmx * 60).toFixed(1)}" fill="#cfe3d6" rx="1.5"><title>${X[i]}: AED ${money(v)}</title></rect>` : '').join('')}
+    ${line(pcum.slice(0, X.length), 'stroke="#b9c4bd" stroke-width="2"')}${line(cum, 'stroke="#10783B" stroke-width="2.6"')}
+    ${fc && li >= 0 && li < X.length - 1 ? `<line x1="${xs(li)}" y1="${ys(cum[li])}" x2="${xs(X.length - 1)}" y2="${ys(fc)}" stroke="#10783B" stroke-width="2" stroke-dasharray="5 4"/><circle cx="${xs(X.length - 1)}" cy="${ys(fc)}" r="3.5" fill="#FFCE12" stroke="#0E3B26"/>` : ''}
+    ${X.map((d, i) => i % Math.ceil(X.length / 15) === 0 || i === X.length - 1 ? `<text x="${xs(i)}" y="${H - 6}" text-anchor="middle">${+d.slice(8)}</text>` : '').join('')}</svg>`;
+  const curLab = isMTD || (S.from.slice(8) === '01' && addDays(S.date, 1).slice(8) === '01' && S.from.slice(0, 7) === S.date.slice(0, 7)) ? MN[+S.from.slice(5, 7) - 1] + ' ' + S.from.slice(0, 4) : fmtD(S.from) + (S.from !== S.date ? ' – ' + fmtD(S.date) : '');
+  const bestD = DS.reduce((m, x, i) => x.net > (m ? m.v : 0) ? { v:x.net, d:all[i] } : m, null), selling = DS.filter(x => x.net > 0).length;
+  const outlook = isMTD ? `<div class="big">${fk(fc)}</div><div class="kn">projected net sales for ${esc(curLab)} · AED</div>
+      <div class="pb"><div style="width:${Math.min(100, C.net / (fc || 1) * 100).toFixed(1)}%;background:#10783B;height:10px;border-radius:5px"></div></div>
+      <div class="kn">${(C.net / (fc || 1) * 100).toFixed(0)}% reached so far</div>
+      <table class="t" style="margin-top:10px"><tr><td class="l mu">Month to date</td><td><b>${money(C.net)}</b></td></tr><tr><td class="l mu">Daily rate (${n} days)</td><td>${money(rate)}</td></tr><tr><td class="l mu">Days left</td><td>${dim - n}</td></tr>${P ? `<tr><td class="l mu">Same dates ${esc(pS)}</td><td>${money(P.net)} ${vsC(pct(C.net, P.net))}</td></tr>` : ''}</table>`
+    : `<div class="big">${fk(C.net)}</div><div class="kn">net sales for the period · AED</div>
+      <table class="t" style="margin-top:12px"><tr><td class="l mu">Selling days</td><td>${selling}</td></tr><tr><td class="l mu">Average per selling day</td><td>${money(selling ? C.net / selling : 0)}</td></tr>${bestD ? `<tr><td class="l mu">Best day</td><td>${fmtD(bestD.d)} · ${money(bestD.v)}</td></tr>` : ''}${P ? `<tr><td class="l mu">${esc(pS)}</td><td>${money(P.net)} ${vsC(pct(C.net, P.net))}</td></tr>` : ''}</table>`;
+  // salesmen
+  const BRS = { 1:'AQ', 2:'AJ' }, BRN = { 1:'Al Quoz', 2:'Ajman' };
+  const smAgg = rows => { const m = {}; rows.forEach(r => { const k = saleName(r), o = m[k] = m[k] || { name:k, tot:0, ret:0, net:0, pr:0, cus:new Set(), br:{} }; const v = num(r.net_incl_vat);
+    o.net += v; o.pr += num(r.profit); if (r.tran_type === 'CR') { o.tot += v; o.cus.add(r.customer_code); } else o.ret -= v; o.br[r.branch_id] = (o.br[r.branch_id] || 0) + 1; }); return m; };
+  const SM = smAgg(sales), PSM = pv ? smAgg(pv.s) : {};
+  const sm = Object.values(SM).map(o => ({ ...o, rp:o.tot ? o.ret / o.tot * 100 : 0, mg:o.net ? o.pr / o.net * 100 : 0, cu:o.cus.size, vs:PSM[o.name] ? pct(o.net, PSM[o.name].net) : null,
+    bt:BRS[Object.entries(o.br).sort((a, b) => b[1] - a[1])[0]?.[0]] || '' })).sort((a, b) => b.net - a.net);
+  const tmx = Math.max(1, ...sm.map(o => o.tot)), w = v => Math.max(0, v / tmx * 100).toFixed(1) + '%';
+  const smT = `<table class="t"><tr><th class="l">Salesman</th><th class="l" style="width:30%"><span class="lg"><i style="background:#A7BFB1"></i>Total<i style="background:#0E3B26"></i>Net<i class="y"></i>Profit</span></th><th>Net</th><th>Total</th><th>Ret %</th><th>Profit</th><th>Margin</th><th>Cust.</th><th>vs ${esc(pS)}</th></tr>
+    ${sm.map(o => `<tr><td class="l"><b>${esc(o.name)}</b>${S.brs.length > 1 && o.bt ? `<span class="tag">${o.bt}</span>` : ''}</td><td class="l"><div class="bar"><div style="width:${w(o.tot)};background:#A7BFB1"></div><div style="width:${w(o.net)};background:#0E3B26"></div><div class="pf" style="width:${w(o.pr)}"></div></div></td>
+      <td><b>${money(o.net)}</b></td><td class="mu">${money(o.tot)}</td><td style="${o.rp >= 4.5 ? 'color:#b4412f;font-weight:700' : ''}">${o.rp.toFixed(1)}%</td><td>${money(o.pr)}</td><td>${o.mg.toFixed(1)}%</td><td>${o.cu}</td><td>${vsC(o.vs)}</td></tr>`).join('')}
+    <tr class="tt"><td class="l"><b>Total</b></td><td></td><td><b>${money(C.net)}</b></td><td>${money(C.tot)}</td><td>${C.rp.toFixed(1)}%</td><td>${money(C.pr)}</td><td>${C.mg.toFixed(1)}%</td><td>${C.cu}</td><td>${vsC(P && pct(C.net, P.net))}</td></tr></table>`;
+  // brands = first word of the item name
+  const brand = r => String((r.item_id ? iNm(r.item_id) : r.item_name) || 'OTHER').trim().split(/\s+/)[0].toUpperCase();
+  const bAgg = rows => { const m = {}; rows.forEach(r => { const k = brand(r), o = m[k] = m[k] || { name:k, net:0, pr:0 }; o.net += num(r.net_incl_vat); o.pr += num(r.profit); }); return m; };
+  const BA = bAgg(sales), PB = pv ? bAgg(pv.s) : {};
+  const br = Object.values(BA).map(o => ({ ...o, sh:C.net ? o.net / C.net * 100 : 0, mg:o.net ? o.pr / o.net * 100 : 0, vs:PB[o.name] ? pct(o.net, PB[o.name].net) : null })).sort((a, b) => b.net - a.net);
+  // customers
+  const cA = {}; sales.forEach(r => { const k = r.customer_code || r.customer_name; if (!k) return; const o = cA[k] = cA[k] || { name:r.customer_name || k, net:0 }; o.net += num(r.net_incl_vat); });
+  const top = Object.values(cA).sort((a, b) => b.net - a.net).slice(0, 5), t1 = Math.max(1, top[0]?.net || 1);
+  // needs attention
+  const al = [], A = (c, t, s) => al.push(`<div class="al"><i style="background:${c}"></i><div><b>${t}</b><div class="mu">${s}</div></div></div>`);
+  const hiR = sm.filter(o => o.rp >= 4.5 && o.tot > 0);
+  if (hiR.length) A('#b4412f', `Returns above 4.5% — ${hiR.length} salesm${hiR.length > 1 ? 'en' : 'an'}`, hiR.slice(0, 5).map(o => esc(o.name) + ' ' + o.rp.toFixed(1) + '%').join(' · '));
+  const dn = sm.filter(o => o.vs != null && o.vs <= -10);
+  if (dn.length) A('#e0a100', `Net sales down 10%+ vs ${esc(pS)} — ${dn.length} salesm${dn.length > 1 ? 'en' : 'an'}`, dn.slice(0, 5).map(o => esc(o.name) + ' ' + o.vs.toFixed(1) + '%').join(' · '));
+  if (lost) A('#e0a100', `${lost} customers billed in ${esc(pS)} not billed this period`, `${newC} new customers billed this period`);
+  const lowB = br.filter(o => o.sh >= 3).sort((a, b) => a.mg - b.mg)[0];
+  if (lowB) A('#6b756f', `Lowest margin brand: ${esc(lowB.name)} ${lowB.mg.toFixed(1)}%`, `${lowB.sh.toFixed(1)}% of net sales · overall margin ${C.mg.toFixed(1)}%`);
+  if (P) { const g = pct(C.net, P.net); A(g >= 0 ? '#1b8a4a' : '#b4412f', `Net sales ${g >= 0 ? 'up' : 'down'} ${Math.abs(g).toFixed(1)}% vs ${esc(pS)}`, `AED ${money(C.net)} against ${money(P.net)} for the same number of days`); }
+  if (!al.length) A('#1b8a4a', 'All checks clear', 'No salesman above 4.5% returns');
+  // company comparison
+  const dBr = {}; days.forEach(d => dBr[d.id] = d.branch_id);
+  const coT = S.brs.length > 1 ? (() => { const R = S.brs.map(b => { const rows = sales.filter(r => r.branch_id === b), m = M(rows, coll.filter(c => dBr[c.van_day_id] === b)), sc = new Set(rows.filter(r => r.tran_type === 'CR').map(saleName)).size; return { b, m, sc }; });
+    const row = (l, f) => `<tr><td class="l mu">${l}</td>${R.map(x => `<td>${f(x)}</td>`).join('')}</tr>`;
+    return `<table class="t"><tr><th class="l"></th>${R.map(x => `<th>${BRN[x.b] || x.b}</th>`).join('')}</tr>${row('Net sales', x => '<b>' + money(x.m.net) + '</b>')}${row('Share', x => (C.net ? x.m.net / C.net * 100 : 0).toFixed(1) + '%')}${row('Margin', x => x.m.mg.toFixed(1) + '%')}${row('Returns', x => x.m.rp.toFixed(1) + '%')}${row('Customers', x => x.m.cu)}${row('Salesmen', x => x.sc)}${row('Net per salesman', x => money(x.sc ? x.m.net / x.sc : 0))}${row('Collections', x => money(x.m.coll))}</table>`; })() : '';
+  // header: period buttons + compare
+  const q0 = tdy.slice(0, 5) + String(Math.floor((+tdy.slice(5, 7) - 1) / 3) * 3 + 1).padStart(2, '0') + '-01';
+  const PER = [['Today', tdy, tdy], ['Week', addDays(tdy, -6), tdy], ['Month', tdy.slice(0, 8) + '01', tdy], ['Quarter', q0, tdy]];
+  const onP = PER.find(p => p[1] === S.from && p[2] === S.date)?.[0] || 'Custom';
+  const lastD = sales.reduce((m, r) => r.tran_date > m ? r.tran_date : m, '');
+  if (__t !== S.nav) return;
+  $('#v').innerHTML = `<div class="ceo"><div class="ctop"><div><div class="eyebrow">SUMMARY · SALES DASHBOARD</div><h1>Sales performance — ${esc(curLab)}</h1>
+      <div class="asof">Mahrjan General Trading · ${S.brs.length > 1 ? 'both companies' : esc(BRN[S.brs[0]] || '')} · ${lastD ? 'sales data to <b>' + fmtD(lastD) + '</b>' : 'no sales imported for these dates'}${pend ? ' · today not imported yet' : ''}</div></div>
+    <div class="flt noprint"><div class="seg" id="cper">${[...PER.map(p => p[0]), 'Custom'].map(p => `<span data-p="${p}" class="${p === onP ? 'on' : ''}">${p}</span>`).join('')}</div>
+      <div class="seg" id="ccmp" title="Compare with">${[['lm','Same dates last month'],['prev','Previous period']].map(([k, l]) => `<span data-c="${k}" class="${S.ovCmp === k ? 'on' : ''}">${l}</span>`).join('')}</div>${tools()}</div></div>
+    <div class="ckpis">${kpis}</div>
+    <div class="cgrid g21"><div class="cc"><div class="ct"><h3>Net sales — ${isMTD ? 'month to date' : 'cumulative'}</h3><div class="legend"><span><i></i>${esc(curLab)}</span>${P ? `<span><i style="background:#b9c4bd"></i>${S.ovCmp === 'lm' ? 'Same dates ' : ''}${esc(pS)}</span>` : ''}${fc ? '<span><i class="fcl"></i>Forecast</span>' : ''}<span><i style="background:#cfe3d6;height:8px"></i>Daily</span></div></div>${svg}</div>
+      <div class="cc"><div class="ct"><h3>${isMTD ? 'Month-end outlook' : 'Period summary'}</h3><span>${isMTD ? 'at current daily rate' : ''}</span></div>${outlook}</div></div>
+    <div class="cgrid g21"><div class="cc"><div class="ct"><h3>Salesman performance</h3><span>AED · full bar = total billed · sorted by net sale</span></div>${smT}</div>
+      <div class="cc"><div class="ct"><h3>Needs attention</h3><span>auto-checked</span></div>${al.join('')}</div></div>
+    <div class="cgrid ${coT ? 'g3' : 'g2'}"><div class="cc"><div class="ct"><h3>Top 5 customers</h3><span>net sales · AED</span></div><table class="t">${top.map(o => `<tr><td class="l">${esc(o.name)}</td><td><b>${money(o.net)}</b></td><td style="width:110px"><span class="mini"><div style="width:${(o.net / t1 * 100).toFixed(0)}%"></div></span>${(C.net ? o.net / C.net * 100 : 0).toFixed(1)}%</td></tr>`).join('')}</table></div>
+      <div class="cc"><div class="ct"><h3>Product mix by brand</h3><span>share, margin and growth</span></div><table class="t"><tr><th class="l">Brand</th><th>Net</th><th>Share</th><th>Margin</th><th>vs ${esc(pS)}</th></tr>${br.slice(0, 8).map(o => `<tr><td class="l">${esc(o.name)}</td><td>${fk(o.net)}</td><td>${o.sh.toFixed(1)}%</td><td>${o.mg.toFixed(1)}%</td><td>${vsC(o.vs)}</td></tr>`).join('')}</table></div>
+      ${coT ? `<div class="cc"><div class="ct"><h3>Company comparison</h3><span>AED</span></div>${coT}</div>` : ''}</div>
+    <div class="foot">Total = billed sales incl. VAT · Net = total − returns · Returns % = returns ÷ total · Margin = profit ÷ net · Visit = one customer billed on one day · Forecast = month-to-date ÷ days done × days in month · Brand = first word of the item name · Comparison: ${esc(fmtD(pFrom))} – ${esc(fmtD(pTo))}</div></div>`;
+  $('#cper').querySelectorAll('span').forEach(s => s.onclick = () => { const p = PER.find(x => x[0] === s.dataset.p); if (!p) { $('#df')?.focus(); $('#df')?.showPicker?.(); return; }
+    S.from = p[1]; S.date = p[2]; if ($('#df')) $('#df').value = S.from; if ($('#dt')) $('#dt').value = S.date; view(); });
+  $('#ccmp').querySelectorAll('span').forEach(s => s.onclick = () => { S.ovCmp = s.dataset.c; vOverview(); });
+  bindTools('Sales dashboard', () => [
+    ['Salesmen', [{k:'name',l:'Salesman'},{k:'tot',l:'Total billed',money:1,sum:1},{k:'ret',l:'Returns',money:1,sum:1},{k:'net',l:'Net sales',money:1,sum:1},{k:'rp',l:'Returns %'},{k:'pr',l:'Profit',money:1,sum:1},{k:'mg',l:'Margin %'},{k:'cu',l:'Customers',sum:1},{k:'vs',l:'vs ' + pS + ' %'}],
+      sm.map(o => ({ ...o, rp:+o.rp.toFixed(1), mg:+o.mg.toFixed(1), vs:o.vs == null ? '' : +o.vs.toFixed(1) }))],
+    ['Brands', [{k:'name',l:'Brand'},{k:'net',l:'Net sales',money:1,sum:1},{k:'sh',l:'Share %'},{k:'mg',l:'Margin %'},{k:'vs',l:'vs ' + pS + ' %'}], br.map(o => ({ ...o, sh:+o.sh.toFixed(1), mg:+o.mg.toFixed(1), vs:o.vs == null ? '' : +o.vs.toFixed(1) }))],
+    ['Customers', [{k:'name',l:'Customer'},{k:'net',l:'Net sales',money:1,sum:1}], Object.values(cA).sort((a, b) => b.net - a.net)]]);
 }
 
 // ---------- DAILY DASHBOARD ----------
