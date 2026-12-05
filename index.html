@@ -329,6 +329,7 @@ function tabsFor(){
   G('Upload', ['imp','Sales import'], ['sri','Stock report']);
   G('Salesman', ['days','Van days']);
   G('Reports', ['se','Short & excess'], ['wo','Salesman return'], ['qs','Qty by salesman']);
+  if (canV('qs')) t.push(['rvl','Van load','Reports'], ['rsd','Sales & damage','Reports'], ['rgr','GRV vs damage','Reports'], ['rvs','Visit status','Reports'], ['rex','Expiry (salesman)','Reports']);
   if (canV('wh')) t.push(['whr','Warehouse report','Reports']);
   G('Analysis', ['sa','Sales analysis'], ['lr','Loading & return'], ['vl','Van log'], ['co','Collections'], ['ex','Expenses']);
   if (has('ADMIN')) t.push(['itm','Items & BOM','Admin'], ['stf','Users','Admin'], ['em','Email reports','Admin'], ['set','Settings','Admin'], ['acc','Role access','Admin']);
@@ -405,7 +406,7 @@ const GICON = (() => { const sv = p => `<svg viewBox="0 0 24 24" width="22" heig
     More: sv('<path d="M4 7h16M4 12h16M4 17h16"/>'), Out: sv('<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>') }; })();
 // page entry animation: only when a page opens or its date / company changes, not while the user types or clicks in it
 ['input','change','click'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('#v')) $('#v')?.classList.remove('an'); }, true));
-function view(){ S.nav = (S.nav || 0) + 1; $('#v')?.classList.add('an'); clearCache(); if (S.brs.length > 1 && ['wh','ite','pc','se','wo','qs','whr','dd','sri'].includes(S.tab)) { $('#v').innerHTML = '<div class="card"><p class="muted">This page works for one company at a time. Untick Al Quoz or Ajman in Company.</p></div>'; return; } ({ load:vLoading, ret:vReturn, days:vDays, oe:vOffice, imp:vImport, sri:vStockReport, req:vRequirement, wh:vWarehouse, ite:vItrade, sc:vStock, ov:vOverview, dd:()=>vOld('VanDayView'), whr:()=>vOld('WarehouseView'), ds:vSheets, pc:vPetty, se:()=>vOld('ShortExcessView'), wo:()=>vOld('WriteOffView'), qs:()=>vOld('QtySalesView'), sa:vAnalysis, lr:vLoadRet, vl:vVanLog, co:vCollections, ex:vExpenses, stf:vStaff, em:vEmail, set:vSettings, itm:vItems, dc:vCheck, acc:vAccess, none:() => $('#v').innerHTML = '<div class="card"><p class="muted">Your role has no pages yet. Ask the admin to give access in Role access.</p></div>' })[S.tab](); }
+function view(){ S.nav = (S.nav || 0) + 1; $('#v')?.classList.add('an'); clearCache(); if (S.brs.length > 1 && ['wh','ite','pc','se','wo','whr','dd','sri'].includes(S.tab)) { $('#v').innerHTML = '<div class="card"><p class="muted">This page works for one company at a time. Untick Al Quoz or Ajman in Company.</p></div>'; return; } ({ load:vLoading, ret:vReturn, days:vDays, oe:vOffice, imp:vImport, sri:vStockReport, req:vRequirement, wh:vWarehouse, ite:vItrade, sc:vStock, ov:vOverview, dd:()=>vOld('VanDayView'), whr:()=>vOld('WarehouseView'), ds:vSheets, pc:vPetty, se:()=>vOld('ShortExcessView'), wo:()=>vOld('WriteOffView'), qs:vQtyMail, rvl:()=>vMailRep('VAN_LOAD', S.date, S.date), rsd:()=>vMailRep('DAMAGE', S.date, S.date), rgr:()=>vMailRep('GRV', S.date, S.date), rvs:()=>vMailRep('VISIT', S.date, S.date), rex:()=>vMailRep('EXPIRY', S.from, S.date), sa:vAnalysis, lr:vLoadRet, vl:vVanLog, co:vCollections, ex:vExpenses, stf:vStaff, em:vEmail, set:vSettings, itm:vItems, dc:vCheck, acc:vAccess, none:() => $('#v').innerHTML = '<div class="card"><p class="muted">Your role has no pages yet. Ask the admin to give access in Role access.</p></div>' })[S.tab](); }
 
 const salesmen = () => S.staff.filter(s => s.role === 'SALESMAN' && s.active && S.brs.includes(s.branch_id));
 const smOptions = sel => salesmen().map(s => `<option value="${s.id}" ${s.id==sel?'selected':''}>${esc(s.name)}</option>`).join('');
@@ -778,7 +779,7 @@ async function vStock(){ const __t = S.nav;
       <span class="muted">Create the batch here; the supervisor downloads it in the app (Warehouse → Stock count), counts offline and posts.</span></div>${tools()}</div>
     <div class="tw"><table><tr><th class="l">Batch</th><th>Company</th><th>Count date</th><th>Type</th><th class="l">Counted by</th><th class="l">Categories</th><th>Status</th><th>Entries</th><th>Posted</th><th></th></tr>
     ${bs.map(b => `<tr><td class="l">${esc(b.batch_no)}${b.parent_id ? ' <span class="muted">recount</span>' : ''}</td><td>${co(b.branch_id)}</td><td>${b.count_date}</td><td>${b.count_type === 'WEEKLY' ? 'Weekly' : 'Daily'}</td>
-      <td class="l">${esc(nm(b.counted_by))}</td><td class="l">${b.categories.map(c => SC_CAT[c]).join(', ')}</td><td class="${b.status==='POSTED'?'ok':b.status==='CANCELLED'?'muted':''}">${st(b)}</td><td>${nl(b.id)}</td>
+      <td class="l">${esc(nm(b.counted_by))}</td><td class="l">${b.categories.map(c => SC_CAT[c]).join(', ')}</td><td class="${b.status==='POSTED'?'ok':b.status==='CANCELLED'?'muted':''}">${st(b)}${b.status !== 'POSTED' ? `<br><small class="muted">deleted after ${fmtD(addDays(b.count_date, 7))} if not posted</small>` : ''}</td><td>${nl(b.id)}</td>
       <td>${b.posted_at ? new Date(b.posted_at).toLocaleString('en-GB',{timeZone:'Asia/Dubai',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}) : ''}</td><td><button data-b="${b.id}">Open</button></td></tr>`).join('') || '<tr><td colspan="10" class="muted">No count batches in the last 60 days.</td></tr>'}</table></div></div>`;
   $('#nb') && ($('#nb').onclick = () => scBatchDialog(null));
   $('#v').querySelectorAll('[data-b]').forEach(b => b.onclick = () => { S.scb = +b.dataset.b; S.sctab = 'sum'; vStock(); });
@@ -1075,7 +1076,7 @@ async function vItrade(){ const __t = S.nav;
 // =====================================================================
 // REPORTS & ANALYSIS (read-only; all from Supabase, live)
 // =====================================================================
-const RANGE = new Set(['ov','se','wo','qs','sa','lr','vl','co','ex']);
+const RANGE = new Set(['ov','se','wo','qs','sa','lr','vl','co','ex','rex']);
 const smNm = id => S.staff.find(s => s.id === id)?.name || '';
 const iNm = id => { const it = item(id); return it.short_name || it.name || '#' + id; };
 const ord = id => item(id).display_order || 0;
@@ -1351,6 +1352,45 @@ function vOld(name){ const __t = S.nav;
   window[name].render(); box.querySelector('form')?.requestSubmit();
 }
 
+
+// ---------- REPORTS from the emails: the same data function and the same layout as the email (mj-mail.js = the mailer's layout code) ----------
+const MAILREP = { rvl:'VAN_LOAD', rsd:'DAMAGE', rgr:'GRV', rvs:'VISIT', rex:'EXPIRY' };
+async function vMailRep(rep, from, to, extra){ const __t = S.nav; extra = extra || '';
+  loading();
+  if (!window.MJM) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'mj-mail.js?v=1'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+  const layout = { DAMAGE:'damageHtml_', GRV:'grvHtml_', SALES_QTY:'qtyGridHtml_', VISIT:'visitHtml_' }[rep], one = from === to;
+  const per = one ? MJM.nice_(to) : MJM.nice_(from) + ' to ' + MJM.nice_(to);
+  let D; try { D = layout ? await q(sb.rpc('mail_daily', { p_report: rep, p_date: to })) : await q(sb.rpc('mail_data', { p_report: rep, p_from: from, p_to: to })); } catch (e) { return; }
+  if (__t !== S.nav) return;
+  let units = (D && D.units || []).filter(u => u.branch_id == null || S.brs.includes(u.branch_id));
+  let men = [];
+  if (rep === 'VISIT') { units.forEach(u => (u.men || []).forEach(m => men.push(m.name))); men = [...new Set(men)].sort();
+    if (S.vsm && !men.includes(S.vsm)) S.vsm = ''; if (S.vsm) units = units.map(u => ({ ...u, men: (u.men || []).filter(m => m.name === S.vsm) })).filter(u => u.men.length); }
+  const title = MJM.TITLES[rep], file = title.replace(/[\/]/g, '-') + '_' + per;
+  let html = '';
+  if (!units.length) html = '';
+  else if (layout) html = MJM[layout](D, units, rep === 'GRV' ? to.split('-').reverse().join('/') : per, to).html;
+  else html = MJM.html_(D, units, title, per);
+  $('#v').innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div><h3 style="margin:0">${esc(title)}</h3><p class="muted" style="margin:4px 0 0">Same figures and layout as the email · ${esc(per)}</p></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">${extra}${rep === 'VISIT' ? `<select id="vsm"><option value="">All salesmen</option>${men.map(m => `<option ${m === S.vsm ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select>` : ''}
+        ${html ? '<button id="mxl">Download Excel</button><button id="mpr">Print / PDF</button>' : ''}</div></div>
+    ${html ? '<iframe id="mfr" style="width:100%;border:1px solid var(--line);border-radius:10px;margin-top:12px;background:#fff;min-height:400px"></iframe>' : '<p class="muted" style="margin-top:14px">Nothing for this date / company.</p>'}</div>`;
+  $('#vsm') && ($('#vsm').onchange = e => { S.vsm = e.target.value; view(); });
+  if (!html) return;
+  const fr = $('#mfr'); fr.srcdoc = html; fr.onload = () => { try { fr.style.height = (fr.contentDocument.documentElement.scrollHeight + 20) + 'px'; } catch (e) {} };
+  $('#mpr').onclick = () => { const w = fr.contentWindow; w.document.title = file; w.focus(); w.print(); };
+  $('#mxl').onclick = async () => { const XLSX = await import('./vendor/xlsx-0.18.5.esm.js'), wb = XLSX.utils.book_new();
+    [...fr.contentDocument.querySelectorAll('table')].forEach((t, i) => XLSX.utils.book_append_sheet(wb, XLSX.utils.table_to_sheet(t, { raw: true }), 'Table ' + (i + 1)));
+    XLSX.writeFile(wb, file.replace(/[\\/:*?"<>|]/g, '-') + '.xlsx'); };
+}
+// Qty by salesman: the page as before, plus the two qty emails (daily and month-to-date)
+function vQtyMail(){ const m = S.qsm || 'page', seg = `<div class="seg" id="qsm" style="display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden">${[['page','Qty by salesman'],['day','Daily sales qty'],['mtd','Monthly qty (MTD)']].map(([k,l]) => `<button data-m="${k}" style="border:0;border-radius:0;${m===k?'background:#0E3B26;color:#fff':''}">${l}</button>`).join('')}</div>`;
+  const bind = () => $('#qsm')?.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { S.qsm = b.dataset.m; view(); });
+  if (m === 'page' && S.brs.length > 1) { $('#v').innerHTML = `<div style="margin:0 0 10px">${seg}</div><div class="card"><p class="muted">This page works for one company at a time. Untick Al Quoz or Ajman in Company.</p></div>`; bind(); return; }
+  if (m === 'page') { vOld('QtySalesView'); const h = document.createElement('div'); h.style.margin = '0 0 10px'; h.innerHTML = seg; $('#v').prepend(h); bind(); return; }
+  (m === 'day' ? vMailRep('SALES_QTY', S.date, S.date, seg) : vMailRep('QTY_MTD', S.date.slice(0, 8) + '01', S.date, seg)).then(bind);
+}
 async function vSheets(){ const __t = S.nav;
   // Old SALES_PORTAL daily sheets screen (old-sheets.js): same layout, print A4, Save PDF, Excel and CSV — data live from the database.
   const CO = { MGAZ: 'MAHRJAN GENERAL TRADING LLC-ALQUOZ', MGT: 'MAHRJAN GENERAL TRADING LLC-AJMAN' };
