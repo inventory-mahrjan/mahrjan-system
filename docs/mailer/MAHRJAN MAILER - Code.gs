@@ -27,7 +27,7 @@ var SB_URL = 'https://xhndwjkqfqmmpfcglqzu.supabase.co';
 var SB_KEY = 'sb_publishable_emOqI1PWaSA7B5s56v-ERg_RrxZ9weu';   // public key; the data is protected by the login
 var TZ = 'Asia/Dubai';
 var TITLES = { VAN_LOAD: 'VAN LOAD & BOARDED QTY', SALES_QTY: 'DAILY SALES QTY', DAMAGE: 'SALESMAN WISE SALES & DAMAGE', GRV: 'GRV VS DAMAGE / WASTE / EXPIRY',
-  VISIT: 'CUSTOMER VISIT STATUS', HEALTH: 'MAHRJAN DAILY CHECK', VARIANCE: 'WEEKLY SHORT & EXCESS', FOC: 'WEEKLY FOC', EXPIRY: 'WEEKLY EXPIRY', QTY_MTD: 'MONTHLY SALES QTY (MTD)', STOCK_COUNT: 'WEEKLY STOCK COUNT' };
+  VISIT: 'CUSTOMER VISIT STATUS', DAILY_SE: 'DAILY SHORT & EXCESS', HEALTH: 'MAHRJAN DAILY CHECK', VARIANCE: 'WEEKLY SHORT & EXCESS', FOC: 'WEEKLY FOC', EXPIRY: 'WEEKLY EXPIRY', QTY_MTD: 'MONTHLY SALES QTY (MTD)', STOCK_COUNT: 'WEEKLY STOCK COUNT' };
 
 // ---------- Supabase ----------
 function token_() {
@@ -235,12 +235,29 @@ function visitHtml_(D, units, per, dateIso) {
 
 
 // ---------- send one report ----------
+
+// ---------- 5. DAILY SHORT & EXCESS (salesman heading, then only the item lines with a short or excess) ----------
+function seHtml_(D, units, per) {
+  var T = { men: 0, s: 0, e: 0, v: 0 }, n = function (v) { v = Math.round((v || 0) * 1000) / 1000; return v ? String(v) : ''; }, out = '';
+  units.forEach(function (u) {
+    out += '<div style="background:' + C_.green + ';color:#fff;font-weight:700;letter-spacing:.06em;padding:5px 9px;margin:12px 0 6px">' + esc_(unitName_(u.unit)) + ' UNIT</div>';
+    (u.men || []).forEach(function (m) { T.men++; T.s += +m.short || 0; T.e += +m.excess || 0; T.v += +m.value || 0;
+      out += '<table style="width:100%;border-collapse:collapse;margin:10px 0 3px"><tr><td style="text-align:left;font-size:15px;font-weight:700">' + esc_(m.name) + (m.van ? ' <span style="font-size:12px;font-weight:400;color:#6b7370">· Van ' + esc_(m.van) + '</span>' : '') + '</td>'
+        + '<td style="text-align:right;font-weight:700">Short ' + q_(m.short) + ' · Excess ' + q_(m.excess) + ' · Value ' + m2_(m.value) + '</td></tr></table>'
+        + '<table class="t"><tr><th class="l">Item</th><th>Load</th><th>Sale</th><th>GRV</th><th>Good</th><th>Damage</th><th>Expiry</th><th>Waste</th><th>FOC</th><th>Total return</th><th>Excess</th><th>Short</th></tr>'
+        + (m.lines || []).map(function (L) { return '<tr><td class="l">' + esc_(L[0]) + '</td>' + L.slice(1, 10).map(function (v) { return '<td>' + n(v) + '</td>'; }).join('')
+          + '<td class="b" style="color:' + C_.green + '">' + n(L[10]) + '</td><td class="b r">' + n(L[11]) + '</td></tr>'; }).join('') + '</table>'; });
+  });
+  if (!T.men) out = '<p style="font-size:15px;margin:24px 0">No short or excess.</p>';
+  out += '<p style="font-size:11px;color:#6b7370;margin-top:12px">Excess / short = total return − (load − sale + GRV) · sale = invoices billed by the salesman\'s own I Trade user · raw egg not included · same figures as Reports › Short & excess</p>';
+  return { html: doc_(head_('DAILY SHORT & EXCESS', '', 'Date: ' + per + ' | Qty in packets | Values in AED') + out, false), T: T };
+}
 function sendReport(rep, from, to, force) {
   to = to || from; var period = from === to ? from : from + '..' + to;
   if (!force && rpc_('mail_sent', { p_report: rep, p_period: period })) { Logger.log(rep + ' ' + period + ': already sent'); return 'done'; }
   var rc = rpc_('mail_recipients', { p_report: rep }) || [];
   if (!rc.length) { Logger.log(rep + ': nobody ticked in Admin → Email reports'); log_(rep, period, null, 'SKIPPED', 'no recipients'); return 'none'; }
-  var LAY = { DAMAGE: damageHtml_, GRV: grvHtml_, SALES_QTY: qtyGridHtml_, VISIT: visitHtml_ };
+  var LAY = { DAMAGE: damageHtml_, GRV: grvHtml_, SALES_QTY: qtyGridHtml_, VISIT: visitHtml_, DAILY_SE: seHtml_ };
   if (LAY[rep]) return sendLayout_(rep, from, period, rc, force, LAY[rep]);
   var D = rpc_('mail_data', { p_report: rep, p_from: from, p_to: to });
   if (rep === 'VAN_LOAD' && !(D.summary && D.summary.a)) { log_(rep, period, null, 'SKIPPED', 'nobody boarded'); return 'none'; }
@@ -262,15 +279,16 @@ function sendReport(rep, from, to, force) {
 }
 // the four daily reports in the old Daily Check layout (one PDF per company group: Both / Al Quoz / Ajman)
 function sendLayout_(rep, d, period, rc, force, build) {
-  var D = rpc_('mail_daily', { p_report: rep, p_date: d }), per = nice_(d), n = 0, groups = {};
-  var file = { DAMAGE: 'SALESMAN WISE SALES & DAMAGE', GRV: 'GRV VS DAMAGE', SALES_QTY: 'DAILY SALES QTY', VISIT: 'CUSTOMER VISIT STATUS' }[rep];
+  var D = rep === 'DAILY_SE' ? rpc_('mail_variation', { p_date: d }) : rpc_('mail_daily', { p_report: rep, p_date: d }), per = nice_(d), n = 0, groups = {};
+  var file = { DAMAGE: 'SALESMAN WISE SALES & DAMAGE', GRV: 'GRV VS DAMAGE', SALES_QTY: 'DAILY SALES QTY', VISIT: 'CUSTOMER VISIT STATUS', DAILY_SE: 'DAILY SHORT & EXCESS' }[rep];
   rc.forEach(function (x) { var k = x.branch_id ? String(x.branch_id) : 'ALL'; (groups[k] = groups[k] || []).push(x); });
   Object.keys(groups).forEach(function (k) {
-    var units = k === 'ALL' ? D.units : D.units.filter(function (u) { return String(u.branch_id) === k; }); if (!units.length) return;
+    var units = k === 'ALL' ? D.units : D.units.filter(function (u) { return String(u.branch_id) === k; }); if (!units.length && rep !== 'DAILY_SE') return;
     var R = build(D, units, rep === 'GRV' ? d.split('-').reverse().join('/') : per, d), sum;
     if (rep === 'DAMAGE') sum = 'damage ' + pc_(R.G.dv, R.G.ex) + ' of sales';
     else if (rep === 'GRV') sum = R.diff ? R.diff + ' salesm' + (R.diff === 1 ? 'an' : 'en') + ' not matched' : 'all matched';
     else if (rep === 'VISIT') sum = 'served ' + R.T.served + ' of ' + R.T.total + ' · 30+ days ' + R.T.d31;
+    else if (rep === 'DAILY_SE') sum = R.T.men ? R.T.men + ' salesm' + (R.T.men === 1 ? 'an' : 'en') + ' · short ' + q_(R.T.s) + ' · excess ' + q_(R.T.e) + ' · AED ' + m2_(R.T.v) : 'no short or excess';
     else sum = units.map(function (u) { return unitName_(u.unit); }).join(' & ');
     var pdf = Utilities.newBlob(R.html, 'text/html', 'r.html').getAs('application/pdf').setName(file.replace(/ /g, '_') + '_' + per + '.pdf');
     groups[k].forEach(function (x) {
@@ -292,7 +310,7 @@ function jobSameDay() {   // 20:30 – 01:00: today's work day (work day ends 02
   var miss = []; R.forEach(function (x) { (x.no_return || []).forEach(function (s) { miss.push(s + ' (' + x.branch + ')'); }); if (x.boarded && !x.sales) miss.push('sales not imported (' + x.branch + ')'); });
   if (!boarded) { Logger.log(d + ': nobody boarded'); return; }
   if (miss.length && !last) { Logger.log(d + ': waiting for ' + miss.join(', ')); return; }
-  ['SALES_QTY', 'DAMAGE', 'GRV', 'VISIT'].forEach(function (r) { safe_(r, d); });
+  ['SALES_QTY', 'DAMAGE', 'GRV', 'VISIT', 'DAILY_SE'].forEach(function (r) { safe_(r, d); });
 }
 function jobNight() {     // 03:05: health; Sunday: weekly; 1st/11th/21st: MTD
   safe_('HEALTH', day_(864e5));
@@ -301,7 +319,7 @@ function jobNight() {     // 03:05: health; Sunday: weekly; 1st/11th/21st: MTD
 }
 function jobMorningCheck() {   // 07:45: anything that should have gone and did not → ALERTS
   var y = day_(864e5 + 6 * 3600000), out = [], chk = function (r, p) { if (!rpc_('mail_sent', { p_report: r, p_period: p })) out.push(TITLES[r] + ' ' + p); };
-  chk('HEALTH', day_(864e5)); ['SALES_QTY', 'DAMAGE', 'GRV', 'VISIT'].forEach(function (r) { chk(r, y); });
+  chk('HEALTH', day_(864e5)); ['SALES_QTY', 'DAMAGE', 'GRV', 'VISIT', 'DAILY_SE'].forEach(function (r) { chk(r, y); });
   if (!out.length) return;
   (rpc_('mail_recipients', { p_report: 'ALERTS' }) || []).forEach(function (x) {
     MailApp.sendEmail({ to: x.email, name: 'Mahrjan Sales Portal', subject: 'Mahrjan: report not sent',
@@ -371,6 +389,8 @@ function testAll() { var y = day_(864e5 + 6 * 3600000), w = lastWeek_(), t = fun
   ['VAN_LOAD','SALES_QTY','DAMAGE','GRV','VISIT','HEALTH'].forEach(function (r) { t(r, y, y); });
   ['VARIANCE','FOC','EXPIRY'].forEach(function (r) { t(r, w.from, w.to); }); t('QTY_MTD', y.slice(0, 8) + '01', y); }
 /** Send yesterday's visit report again (to check its layout). */
+/** Send yesterday's daily short & excess again (to check its layout). */
+function testDailySe() { var y = day_(864e5 + 6 * 3600000); Logger.log('DAILY_SE: ' + sendReport('DAILY_SE', y, y, true)); }
 function testVisit() { var y = day_(864e5 + 6 * 3600000); Logger.log('VISIT: ' + sendReport('VISIT', y, y, true)); }
 /** Send only the reports that are not sent yet (after a failed testAll). */
 function testRest() { var y = day_(864e5 + 6 * 3600000), w = lastWeek_(), t = function (r, f, to) { try { Logger.log(r + ': ' + sendReport(r, f, to)); } catch (e) { Logger.log(r + ' FAILED: ' + e.message); } };
