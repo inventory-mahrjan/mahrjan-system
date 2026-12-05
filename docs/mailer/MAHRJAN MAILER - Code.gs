@@ -249,7 +249,6 @@ function seHtml_(D, units, per) {
           + '<td class="b" style="color:' + C_.green + '">' + n(L[10]) + '</td><td class="b r">' + n(L[11]) + '</td></tr>'; }).join('') + '</table>'; });
   });
   if (!T.men) out = '<p style="font-size:15px;margin:24px 0">No short or excess.</p>';
-  out += '<p style="font-size:11px;color:#6b7370;margin-top:12px">Excess / short = total return − (load − sale + GRV) · sale = invoices billed by the salesman\'s own I Trade user · raw egg not included · same figures as Reports › Short & excess</p>';
   return { html: doc_(head_('DAILY SHORT & EXCESS', '', 'Date: ' + per + ' | Qty in packets | Values in AED') + out, false), T: T };
 }
 function sendReport(rep, from, to, force) {
