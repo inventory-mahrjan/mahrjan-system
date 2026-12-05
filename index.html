@@ -334,7 +334,7 @@ function tabsFor(){
   if (canV('days')) t.push(['vr','Vehicle report','Salesman']);
   if (canV('sa')) t.push(['cl','Customer list','Customer'], ['cov','Customer overview','Customer'], ['cdu','Duplicates','Customer']);
   G('Reports', ['se','Short & excess'], ['wo','Salesman return'], ['qs','Qty by salesman']);
-  if (canV('qs')) t.push(['rvl','Van load','Reports'], ['rsd','Sales & damage','Reports'], ['rgr','GRV vs damage','Reports'], ['rvs','Visit status','Reports'], ['rex','Expiry (salesman)','Reports']);
+  if (canV('qs') && ['ADMIN','VIEWER'].includes(S.me?.role)) t.push(['rvl','Van load','Reports'], ['rsd','Sales & damage','Reports'], ['rgr','GRV vs damage','Reports'], ['rvs','Visit status','Reports'], ['rex','Expiry (salesman)','Reports']);
   if (canV('wh')) t.push(['px','Production expiry (30 days)','Reports']);
   if (canV('wh')) t.push(['whr','Warehouse report','Reports']);
   G('Analysis', ['sa','Sales analysis'], ['lr','Loading & return'], ['vl','Van log'], ['co','Collections'], ['ex','Expenses']);
@@ -1394,7 +1394,7 @@ async function vMailRep(rep, from, to, extra){ const __t = S.nav; extra = extra 
     XLSX.writeFile(wb, file.replace(/[\\/:*?"<>|]/g, '-') + '.xlsx'); };
 }
 // Qty by salesman: the page as before, plus the two qty emails (daily and month-to-date)
-function vQtyMail(){ const m = S.qsm || 'page', seg = `<div class="seg" id="qsm" style="display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden">${[['page','Qty by salesman'],['day','Daily sales qty'],['mtd','Monthly qty (MTD)']].map(([k,l]) => `<button data-m="${k}" style="border:0;border-radius:0;${m===k?'background:#0E3B26;color:#fff':''}">${l}</button>`).join('')}</div>`;
+function vQtyMail(){ if (!['ADMIN','VIEWER'].includes(S.me?.role)) S.qsm = 'page'; const m = S.qsm || 'page', seg = !['ADMIN','VIEWER'].includes(S.me?.role) ? '' : `<div class="seg" id="qsm" style="display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden">${[['page','Qty by salesman'],['day','Daily sales qty'],['mtd','Monthly qty (MTD)']].map(([k,l]) => `<button data-m="${k}" style="border:0;border-radius:0;${m===k?'background:#0E3B26;color:#fff':''}">${l}</button>`).join('')}</div>`;
   const bind = () => $('#qsm')?.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { S.qsm = b.dataset.m; view(); });
   if (m === 'page' && S.brs.length > 1) { $('#v').innerHTML = `<div style="margin:0 0 10px">${seg}</div><div class="card"><p class="muted">This page works for one company at a time. Untick Al Quoz or Ajman in Company.</p></div>`; bind(); return; }
   if (m === 'page') { vOld('QtySalesView'); const h = document.createElement('div'); h.style.margin = '0 0 10px'; h.innerHTML = seg; $('#v').prepend(h); bind(); return; }
