@@ -121,6 +121,7 @@
   .ceo .mini{display:inline-block;width:56px;height:6px;background:#eef2ef;border-radius:3px;margin-right:6px;vertical-align:middle}.ceo .mini div{height:6px;border-radius:3px;background:#10783B}
   .ceo .big{font-size:30px;font-weight:800;color:#0E3B26}.ceo .pb{height:10px;background:#eef2ef;border-radius:5px;margin:10px 0 4px}
   .ceo .al{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #f0f3f1;font-size:12.5px}.ceo .al i{flex:none;width:4px;border-radius:2px}.ceo .al .mu{font-size:11.5px;margin-top:2px}
+  .ceo .cc{overflow:hidden}.ceo .cgrid>.cc{min-width:0}.ceo .t td.l{white-space:normal;overflow-wrap:anywhere}.ceo .t td:not(.l){white-space:nowrap}
   .ceo .foot{font-size:10.5px;color:#9aa39e;margin:2px 0 14px}
   @media print{.ceo .ck,.ceo .cc{break-inside:avoid}.ceo .ckpis{grid-template-columns:repeat(3,1fr)}.ceo .g21,.ceo .g3{grid-template-columns:1fr}}
   .ovtop{display:grid;grid-template-columns:1.1fr 1.2fr 1fr 1.3fr;gap:14px} @media(max-width:1300px){.ovtop{grid-template-columns:1fr 1fr}} @media(max-width:700px){.ovtop{grid-template-columns:1fr}}
@@ -1546,7 +1547,7 @@ async function vWhDash(){ const __t = S.nav; loading(); const PR = S.whp || 'PRO
   const prod = Object.values(pm).sort((a, b) => b.p - a.p), pmx = Math.max(1, ...prod.map(p => p.p));
   const st = {}; cl.forEach(b => (b.staff_ids || []).forEach(id => { const o = st[id] = st[id] || { n:smNm(id) || id, b:0, p:0, h:0 }; o.b++; o.p += num(b.fg_packs) / ((b.staff_ids || []).length || 1); o.h += num(b.output_per_staff_hour); }));
   const staff = Object.values(st).map(o => ({ ...o, oph:o.b ? o.h / o.b : 0 })).sort((a, b) => b.p - a.p);
-  const mm = {}; L.forEach(l => { const it = item(l.item_id); if (it.item_type !== 'MATERIAL') return; const o = mm[l.item_id] = mm[l.item_id] || { n:iNm(l.item_id), iss:0, bal:0, w:0 }; if (l.line_type === 'ISSUE MATERIAL') o.iss += num(l.qty); if (l.line_type === 'BALANCE') o.bal += num(l.qty); if (l.line_type === 'MATERIAL WASTE') o.w += num(l.qty); });
+  const mm = {}; L.forEach(l => { const it = item(l.item_id); if (it.item_type !== 'MATERIAL') return; const o = mm[l.item_id] = mm[l.item_id] || { n:String(iNm(l.item_id)).replace(/^RM-/, ''), iss:0, bal:0, w:0 }; if (l.line_type === 'ISSUE MATERIAL') o.iss += num(l.qty); if (l.line_type === 'BALANCE') o.bal += num(l.qty); if (l.line_type === 'MATERIAL WASTE') o.w += num(l.qty); });
   const mats = Object.values(mm).filter(m => m.iss).sort((a, b) => b.iss - a.iss);
   const now = Date.now(), old = op.map(b => ({ no:b.batch_no, h:Math.round((now - Date.parse(b.issued_at)) / 36e5) })).filter(x => x.h > 24).sort((a, b) => b.h - a.h);
   const dif = cl.filter(b => num(b.egg_diff) !== 0), avgO = staff.length ? staff.reduce((a, x) => a + x.oph, 0) / staff.length : 0, low = staff.filter(x => x.b >= 3 && x.oph < avgO * .5);
