@@ -324,7 +324,10 @@ function tabsFor(){
   // Office entry: everyone who works with loading / return / requirement sees it; only admin and accountant can edit
   const inOE = ['load','ret','req'], hasOE = S.me?.role !== 'SALESMAN' && (canV('oe') || inOE.some(k => canV(k)));
   const t = [], G = (g, ...x) => x.forEach(([k,l]) => { if (k === 'oe' ? hasOE : (canV(k) && !(hasOE && inOE.includes(k)))) t.push([k,l,g]); });
-  G('Summary', ['ov','Overview'], ['dd','Daily dashboard']);
+  G('Summary', ['ov','Overview']);
+  if (canV('ov')) t.push(['so','Salesman overview','Summary']);
+  if (canV('wh')) t.push(['wd','Warehouse dashboard','Summary']);
+  G('Summary', ['dd','Daily dashboard']);
   G('Daily flow', ['load','Loading'], ['ret','Return'], ['oe','Office entry'], ...(['ADMIN','ACCOUNTANT'].includes(S.me?.role) ? [['pc','Cash sheet']] : []), ['wh','Warehouse'], ['ite','I Trade entry'], ['sc','Stock count'], ['ds','Daily sheets'], ['req','Requirement']);
   G('Upload', ['imp','Sales import'], ['sri','Stock report']);
   G('Salesman', ['days','Van days']);
@@ -408,7 +411,7 @@ const GICON = (() => { const sv = p => `<svg viewBox="0 0 24 24" width="22" heig
     More: sv('<path d="M4 7h16M4 12h16M4 17h16"/>'), Out: sv('<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>') }; })();
 // page entry animation: only when a page opens or its date / company changes, not while the user types or clicks in it
 ['input','change','click'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('#v')) $('#v')?.classList.remove('an'); }, true));
-function view(){ S.nav = (S.nav || 0) + 1; $('#v')?.classList.add('an'); clearCache(); if (S.brs.length > 1 && ['wh','ite','pc','se','wo','whr','dd','sri'].includes(S.tab)) { $('#v').innerHTML = '<div class="card"><p class="muted">This page works for one company at a time. Untick Al Quoz or Ajman in Company.</p></div>'; return; } ({ load:vLoading, ret:vReturn, days:vDays, oe:vOffice, imp:vImport, sri:vStockReport, req:vRequirement, wh:vWarehouse, ite:vItrade, sc:vStock, ov:vOverview, dd:()=>vOld('VanDayView'), whr:()=>vOld('WarehouseView'), ds:vSheets, pc:vPetty, se:()=>vOld('ShortExcessView'), wo:()=>vOld('WriteOffView'), qs:vQtyMail, rvl:()=>vMailRep('VAN_LOAD', S.date, S.date), rsd:()=>vMailRep('DAMAGE', S.date, S.date), rgr:()=>vMailRep('GRV', S.date, S.date), rvs:()=>vMailRep('VISIT', S.date, S.date), rex:()=>vMailRep('EXPIRY', S.from, S.date), vr:vVehicle, px:vProdExp, sa:vAnalysis, lr:vLoadRet, vl:vVanLog, co:vCollections, ex:vExpenses, stf:vStaff, em:vEmail, set:vSettings, itm:vItems, dc:vCheck, acc:vAccess, none:() => $('#v').innerHTML = '<div class="card"><p class="muted">Your role has no pages yet. Ask the admin to give access in Role access.</p></div>' })[S.tab](); }
+function view(){ S.nav = (S.nav || 0) + 1; $('#v')?.classList.add('an'); clearCache(); if (S.brs.length > 1 && ['wh','ite','pc','se','wo','whr','dd','sri'].includes(S.tab)) { $('#v').innerHTML = '<div class="card"><p class="muted">This page works for one company at a time. Untick Al Quoz or Ajman in Company.</p></div>'; return; } ({ load:vLoading, ret:vReturn, days:vDays, oe:vOffice, imp:vImport, sri:vStockReport, req:vRequirement, wh:vWarehouse, ite:vItrade, sc:vStock, ov:vOverview, dd:()=>vOld('VanDayView'), whr:()=>vOld('WarehouseView'), ds:vSheets, pc:vPetty, se:()=>vOld('ShortExcessView'), wo:()=>vOld('WriteOffView'), qs:vQtyMail, rvl:()=>vMailRep('VAN_LOAD', S.date, S.date), rsd:()=>vMailRep('DAMAGE', S.date, S.date), rgr:()=>vMailRep('GRV', S.date, S.date), rvs:()=>vMailRep('VISIT', S.date, S.date), rex:()=>vMailRep('EXPIRY', S.from, S.date), vr:vVehicle, px:vProdExp, so:vSalesman, wd:vWhDash, sa:vAnalysis, lr:vLoadRet, vl:vVanLog, co:vCollections, ex:vExpenses, stf:vStaff, em:vEmail, set:vSettings, itm:vItems, dc:vCheck, acc:vAccess, none:() => $('#v').innerHTML = '<div class="card"><p class="muted">Your role has no pages yet. Ask the admin to give access in Role access.</p></div>' })[S.tab](); }
 
 const salesmen = () => S.staff.filter(s => s.role === 'SALESMAN' && s.active && S.brs.includes(s.branch_id));
 const smOptions = sel => salesmen().map(s => `<option value="${s.id}" ${s.id==sel?'selected':''}>${esc(s.name)}</option>`).join('');
@@ -1078,7 +1081,7 @@ async function vItrade(){ const __t = S.nav;
 // =====================================================================
 // REPORTS & ANALYSIS (read-only; all from Supabase, live)
 // =====================================================================
-const RANGE = new Set(['ov','se','wo','qs','sa','lr','vl','co','ex','rex','vr']);
+const RANGE = new Set(['ov','se','wo','qs','sa','lr','vl','co','ex','rex','vr','so','wd']);
 const smNm = id => S.staff.find(s => s.id === id)?.name || '';
 const iNm = id => { const it = item(id); return it.short_name || it.name || '#' + id; };
 const ord = id => item(id).display_order || 0;
@@ -1403,14 +1406,14 @@ async function vVehicle(){ const __t = S.nav; loading();
   Object.entries(byVan).forEach(([vid, L]) => L.forEach((d, i) => { if (d.business_date > S.date) return; const n = L[i + 1];
     const gap = n && d.end_km != null && n.start_km != null ? +n.start_km - +d.end_km : null;
     rows.push({ van:S.vans.find(v => v.id === +vid)?.van_no || vid, sm:smNm(d.salesman_id), d:d.business_date, ut:String(d.unload_time || '').slice(0, 5), ek:d.end_km, nd:n?.business_date || '', nt:String(n?.load_time || '').slice(0, 5), nk:n?.start_km, nsm:n ? smNm(n.salesman_id) : '', gap,
-      miss:d.end_km == null || (n && n.start_km == null), run:d.end_km != null && d.start_km != null ? +d.end_km - +d.start_km : null }); }));
+      open:d.status === 'LOADED' && d.end_km == null, miss:(d.end_km == null && d.status !== 'LOADED') || (n && n.start_km == null), run:d.end_km != null && d.start_km != null ? +d.end_km - +d.start_km : null }); }));
   rows.sort((a, b) => a.van.localeCompare(b.van) || a.d.localeCompare(b.d));
   const red = rows.filter(r => r.gap != null && r.gap > 15).length, miss = rows.filter(r => r.miss).length;
   const cols = [{k:'van',l:'Vehicle'},{k:'sm',l:'Salesman'},{k:'d',l:'Unload date'},{k:'ut',l:'Unload time'},{k:'ek',l:'Unload km'},{k:'nd',l:'Next load date'},{k:'nt',l:'Next load time'},{k:'nk',l:'Next load km'},{k:'nsm',l:'Next salesman'},{k:'gap',l:'Gap km'},{k:'run',l:'Day run km'}];
   $('#v').innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"><div><h3 style="margin:0">Vehicle report — km after unloading</h3>
     <p class="muted" style="margin:4px 0 0">Unloading km vs the next loading km of the same vehicle · more than 15 km in red · ${red} over 15 km · ${miss} with km missing</p></div>${tools()}</div>
     <div class="table-scroll" style="margin-top:12px"><table><thead><tr>${cols.map(c => `<th class="${['van','sm','d','nd','nsm'].includes(c.k)?'l':''}">${c.l}</th>`).join('')}</tr></thead><tbody>
-    ${rows.map(r => `<tr><td class="l"><b>${esc(r.van)}</b></td><td class="l">${esc(r.sm)}</td><td class="l">${fmtD(r.d)}</td><td>${esc(r.ut)}</td><td>${r.ek ?? '<span class="bad">missing</span>'}</td><td class="l">${r.nd ? fmtD(r.nd) : '<span class="muted">not loaded yet</span>'}</td><td>${esc(r.nt)}</td><td>${r.nd ? (r.nk ?? '<span class="bad">missing</span>') : ''}</td><td class="l">${esc(r.nsm)}</td>
+    ${rows.map(r => `<tr><td class="l"><b>${esc(r.van)}</b></td><td class="l">${esc(r.sm)}</td><td class="l">${fmtD(r.d)}</td><td>${esc(r.ut)}</td><td>${r.ek ?? (r.open ? '<span class="muted">not unloaded yet</span>' : '<span class="bad">missing</span>')}</td><td class="l">${r.nd ? fmtD(r.nd) : '<span class="muted">not loaded yet</span>'}</td><td>${esc(r.nt)}</td><td>${r.nd ? (r.nk ?? '<span class="bad">missing</span>') : ''}</td><td class="l">${esc(r.nsm)}</td>
       <td style="${r.gap != null && r.gap > 15 ? 'background:#fde8e4;color:#b4412f;font-weight:700' : r.gap != null && r.gap < 0 ? 'color:#b26a00;font-weight:700' : ''}">${r.gap ?? (r.miss ? '<span class="bad">km missing</span>' : '')}</td><td>${r.run ?? ''}</td></tr>`).join('') || `<tr><td colspan="11" class="muted">No van days in this period.</td></tr>`}</tbody></table></div>
     <p class="muted" style="font-size:12px;margin-top:8px">Gap = next loading km − unloading km. A negative gap means the km entered at the next loading is lower than at unloading (check the entry).</p></div>`;
   bindTools('Vehicle report', [['Vehicle km', cols, rows.map(r => ({ ...r, d:fmtD(r.d), nd:r.nd ? fmtD(r.nd) : '' }))]]);
@@ -1434,6 +1437,150 @@ async function vProdExp(){ const __t = S.nav; loading();
     <div style="margin-top:12px">${tb(rows, true)}</div>
     <h4 style="margin:18px 0 6px">No exp date entered <span class="muted" style="font-weight:400">· ${none.length} product line${none.length === 1 ? '' : 's'}</span></h4>${tb(none, false)}</div>`;
   bindTools('Production expiring in 30 days', [['Expiring', cols, rows.map(r => ({ ...r, wd:fmtD(r.wd), exp:fmtD(r.exp) }))], ['No exp date', cols.filter(c => !['exp','left'].includes(c.k)), none.map(r => ({ ...r, wd:fmtD(r.wd) }))]]);
+}
+
+// ---------- shared bits for the Salesman overview and the Warehouse dashboard (same look as the Overview) ----------
+const DX = { fk:v => { const a = Math.abs(v); return a >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : a >= 1e3 ? (v / 1e3).toFixed(1) + 'K' : Math.round(v).toLocaleString('en-US'); },
+  pct:(a, b) => b ? (a - b) / Math.abs(b) * 100 : null, sg:v => (v >= 0 ? '+' : '') + v.toFixed(1),
+  MN:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+  lm:d => { const y = +d.slice(0, 4), mo = +d.slice(5, 7), py = mo === 1 ? y - 1 : y, pm = mo === 1 ? 12 : mo - 1, last = new Date(Date.UTC(py, pm, 0)).getUTCDate(); return `${py}-${String(pm).padStart(2, '0')}-${String(Math.min(+d.slice(8), last)).padStart(2, '0')}`; },
+  spark:v => { if (!v || v.length < 2) return ''; const mx = Math.max(...v), mn = Math.min(...v), rg = mx - mn || 1, pts = v.map((y, i) => (i / (v.length - 1) * 110).toFixed(1) + ',' + (27 - (y - mn) / rg * 24).toFixed(1)).join(' ');
+    return `<svg viewBox="0 0 110 30" preserveAspectRatio="none" height="30"><polygon points="0,30 ${pts} 110,30" fill="#10783B" opacity=".08"/><polyline points="${pts}" fill="none" stroke="#10783B" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`; },
+  ck:(l, v, d, n, sp) => `<div class="ck"><div class="kl">${l}</div><div class="kv">${v}</div>${d}<div class="kn">${n}</div>${DX.spark(sp)}</div>`,
+  dl:(ch, lab, low, unit = '%') => ch == null ? `<div class="kd mu">no ${esc(lab)} figures</div>` : `<div class="kd" style="color:${(ch >= 0) !== !!low ? '#1b8a4a' : '#b4412f'}">${ch >= 0 ? '▲ ' : '▼ '}${DX.sg(ch)}${unit} vs ${esc(lab)}</div>`,
+  vs:ch => ch == null ? '<span class="mu">new</span>' : `<span style="color:${ch >= 0 ? '#1b8a4a' : '#b4412f'}">${DX.sg(ch)}%</span>`,
+  al:(c, t, s) => `<div class="al"><i style="background:${c}"></i><div><b>${t}</b><div class="mu">${s}</div></div></div>`,
+  seg:(id, opts, on) => `<div class="seg" id="${id}">${opts.map(([k, l]) => `<span data-k="${k}" class="${k === on ? 'on' : ''}">${l}</span>`).join('')}</div>`,
+  per:() => { const t = today(), q0 = t.slice(0, 5) + String(Math.floor((+t.slice(5, 7) - 1) / 3) * 3 + 1).padStart(2, '0') + '-01';
+    return [['Today', t, t], ['Week', addDays(t, -6), t], ['Month', t.slice(0, 8) + '01', t], ['Quarter', q0, t]]; },
+  bindPer:() => { const P = DX.per(); $('#cper')?.querySelectorAll('span').forEach(s => s.onclick = () => { const p = P.find(x => x[0] === s.dataset.k); if (!p) { $('#df')?.focus(); return; } S.from = p[1]; S.date = p[2]; if ($('#df')) $('#df').value = S.from; if ($('#dt')) $('#dt').value = S.date; view(); }); },
+  perSeg:() => { const P = DX.per(), on = P.find(p => p[1] === S.from && p[2] === S.date)?.[0] || 'Custom'; return DX.seg('cper', [...P.map(p => [p[0], p[0]]), ['Custom', 'Custom']], on); },
+  lab:() => S.from.slice(8) === '01' && S.from.slice(0, 7) === S.date.slice(0, 7) ? DX.MN[+S.from.slice(5, 7) - 1] + ' ' + S.from.slice(0, 4) : fmtD(S.from) + (S.from !== S.date ? ' – ' + fmtD(S.date) : '') };
+
+// ---------- SUMMARY › SALESMAN OVERVIEW: one salesman at a time, same figures as the Overview ----------
+async function vSalesman(){ const __t = S.nav; loading();
+  const [sales, days] = await Promise.all([getSales(), getDays()]); if (__t !== S.nav) return;
+  const pFrom = DX.lm(S.from), pTo = DX.lm(S.date), pS = DX.MN[+pFrom.slice(5, 7) - 1];
+  const prev = await cached('sp1' + S.brs.join(',') + pFrom + pTo, () => perDay(pFrom, pTo, d => sb.from('sales_lines').select('tran_date,tran_type,tender_type,net_incl_vat,profit,customer_code,customer_name,salesman_id,sales_executive,itrade_user,item_id,item_name,qty_base').in('branch_id', S.brs).eq('cancelled', false).eq('tran_date', d))).catch(() => []);
+  if (__t !== S.nav) return;
+  const sum = (a, k) => a.reduce((x, r) => x + num(r[k]), 0), M = rows => { const cr = rows.filter(r => r.tran_type === 'CR'), tot = sum(cr, 'net_incl_vat'), net = sum(rows, 'net_incl_vat'), pr = sum(rows, 'profit'), cus = new Set(cr.map(r => r.customer_code));
+    return { tot, ret:tot - net, net, pr, mg:net ? pr / net * 100 : 0, rp:tot ? (tot - net) / tot * 100 : 0, cus, cu:cus.size, vis:new Set(cr.map(r => r.customer_code + '|' + r.tran_date)).size, cred:sum(cr.filter(r => r.tender_type === 'Credit'), 'net_incl_vat') }; };
+  const names = [...new Set(sales.map(saleName))].filter(n => n && n !== 'STORE SALE');
+  const rank = names.map(n => ({ n, ...M(sales.filter(r => saleName(r) === n)) })).sort((a, b) => b.net - a.net);
+  if (!rank.length) { $('#v').innerHTML = '<div class="card"><p class="muted">No sales for these dates.</p></div>'; return; }
+  if (!names.includes(S.smo)) S.smo = rank[0].n;
+  const me = sales.filter(r => saleName(r) === S.smo), mp = prev.filter(r => saleName(r) === S.smo), C = M(me), P = mp.length ? M(mp) : null;
+  const rk = k => [...rank].sort((a, b) => b[k] - a[k]).findIndex(x => x.n === S.smo) + 1;
+  const all = []; for (let d = S.from; d <= S.date; d = addDays(d, 1)) all.push(d);
+  const pAll = []; for (let d = pFrom; d <= pTo; d = addDays(d, 1)) pAll.push(d);
+  const byD = d => me.filter(r => r.tran_date === d), DS = all.map(d => M(byD(d)));
+  // van days of this salesman
+  const sid = me.find(r => r.salesman_id)?.salesman_id, myDays = days.filter(d => d.salesman_id === sid);
+  const [vi, vc] = myDays.length ? await Promise.all([byIds('v_van_day_items', 'van_day_id,load,sale,total_return,short,excess', 'van_day_id', myDays.map(d => d.id)), byIds('v_van_day_cash', '*', 'van_day_id', myDays.map(d => d.id))]) : [[], []];
+  if (__t !== S.nav) return;
+  const vans = myDays.map(d => { const it = vi.filter(x => x.van_day_id === d.id), c = vc.find(x => x.van_day_id === d.id) || {}, s = k => Math.round(it.reduce((a, x) => a + num(x[k]), 0));
+    return { d:d.business_date, st:d.status, load:s('load'), sale:s('sale'), ret:s('total_return'), short:s('short'), exc:s('excess'), coll:num(c.collections), cash:num(c.cash_to_hand_over) }; });
+  const coll = vans.reduce((a, v) => a + v.coll, 0);
+  // customers and items
+  const cag = rows => { const m = {}; rows.forEach(r => { const k = r.customer_code || r.customer_name; if (!k) return; const o = m[k] = m[k] || { n:r.customer_name || k, net:0, tot:0, last:'' }; o.net += num(r.net_incl_vat); if (r.tran_type === 'CR') { o.tot += num(r.net_incl_vat); if (r.tran_date > o.last) o.last = r.tran_date; } }); return m; };
+  const CC = cag(me), PC = cag(mp), top = Object.entries(CC).sort((a, b) => b[1].net - a[1].net).slice(0, 6);
+  const lost = Object.entries(PC).filter(([k, o]) => !CC[k] && o.tot > 0).sort((a, b) => b[1].tot - a[1].tot).slice(0, 6);
+  const hiR = Object.values(CC).map(o => ({ ...o, rp:o.tot ? (o.tot - o.net) / o.tot * 100 : 0 })).filter(o => o.tot - o.net > 0).sort((a, b) => (b.tot - b.net) - (a.tot - a.net)).slice(0, 6);
+  const iag = rows => { const m = {}; rows.forEach(r => { const k = r.item_id || r.item_name, o = m[k] = m[k] || { n:r.item_id ? iNm(r.item_id) : r.item_name, q:0, net:0, pr:0 }; if (r.tran_type === 'CR') o.q += num(r.qty_base); o.net += num(r.net_incl_vat); o.pr += num(r.profit); }); return m; };
+  const IA = iag(me), IP = iag(mp), its = Object.entries(IA).map(([k, o]) => ({ ...o, mg:o.net ? o.pr / o.net * 100 : 0, vs:IP[k] ? DX.pct(o.net, IP[k].net) : null })).sort((a, b) => b.net - a.net).slice(0, 10), imx = Math.max(1, ...its.map(i => i.net));
+  // needs attention
+  const al = [];
+  if (P && C.mg < P.mg - 2) { const lo = its.filter(i => i.mg < 10).slice(0, 2); al.push(DX.al('#b4412f', `Margin down to ${C.mg.toFixed(1)}% (${DX.sg(C.mg - P.mg)} pp vs ${pS})`, lo.length ? lo.map(i => `${esc(i.n)} ${i.mg.toFixed(1)}%`).join(' · ') : 'check item prices')); }
+  if (lost.length) al.push(DX.al('#e0a100', `${lost.length} customer${lost.length > 1 ? 's' : ''} billed in ${pS} not billed this period`, lost.slice(0, 2).map(([k, o]) => `${esc(o.n)} · last ${fmtD(o.last)} · ${money(o.tot)}`).join('<br>')));
+  if (C.rp >= 4.5) al.push(DX.al('#b4412f', `Returns ${C.rp.toFixed(1)}% — above 4.5%`, hiR.slice(0, 2).map(o => `${esc(o.n)} ${o.rp.toFixed(1)}%`).join(' · ')));
+  vans.filter(v => v.short || v.exc).slice(0, 2).forEach(v => al.push(DX.al('#e0a100', `${fmtD(v.d)}: short ${v.short} · excess ${v.exc}`, v.st === 'LOADED' ? 'van day still open' : 'van day ' + v.st.toLowerCase())));
+  if (P) { const g = DX.pct(C.net, P.net); al.push(DX.al(g >= 0 ? '#1b8a4a' : '#b4412f', `Net sales ${g >= 0 ? 'up' : 'down'} ${Math.abs(g).toFixed(1)}% vs same dates ${pS}`, `AED ${money(C.net)} against ${money(P.net)} · rank ${rk('net')} of ${rank.length}`)); }
+  // chart: cumulative now vs compare, daily bars
+  const W = 760, H = 230, L = 50, B = 22, T = 10; let a = 0; const cum = all.map(d => a += sum(byD(d), 'net_incl_vat')); a = 0; const pcum = pAll.map(d => a += sum(mp.filter(r => r.tran_date === d), 'net_incl_vat'));
+  const ymax = Math.max(1, ...cum, ...pcum) * 1.08, xs = i => L + (all.length > 1 ? i / (all.length - 1) : .5) * (W - L - 8), ys = v => H - B - v / ymax * (H - B - T), dly = all.map(d => sum(byD(d), 'net_incl_vat')), dmx = Math.max(1, ...dly), bw = Math.max(3, (W - L - 8) / all.length * .55);
+  const ln = (arr, st) => arr.length > 1 ? `<polyline points="${arr.slice(0, all.length).map((v, i) => xs(i).toFixed(1) + ',' + ys(v).toFixed(1)).join(' ')}" fill="none" ${st}/>` : '';
+  const svg = `<svg viewBox="0 0 ${W} ${H}" class="cchart">${[0, .25, .5, .75, 1].map(f => `<line x1="${L}" x2="${W - 8}" y1="${ys(ymax * f)}" y2="${ys(ymax * f)}" stroke="#eef2ef"/><text x="${L - 6}" y="${ys(ymax * f) + 3}" text-anchor="end">${DX.fk(ymax * f)}</text>`).join('')}
+    ${dly.map((v, i) => v > 0 ? `<rect x="${(xs(i) - bw / 2).toFixed(1)}" y="${(H - B - v / dmx * 70).toFixed(1)}" width="${bw.toFixed(1)}" height="${(v / dmx * 70).toFixed(1)}" fill="#cfe3d6" rx="2"><title>${all[i]}: AED ${money(v)}</title></rect>` : '').join('')}
+    ${ln(pcum, 'stroke="#b9c4bd" stroke-width="2"')}${ln(cum, 'stroke="#10783B" stroke-width="2.6"')}${all.map((d, i) => i % Math.ceil(all.length / 15) === 0 || i === all.length - 1 ? `<text x="${xs(i)}" y="${H - 6}" text-anchor="middle">${+d.slice(8)}</text>` : '').join('')}</svg>`;
+  const k = [
+    DX.ck('NET SALES', DX.fk(C.net), DX.dl(P && DX.pct(C.net, P.net), pS), `rank <b>${rk('net')}</b> of ${rank.length} salesmen`, DS.map(x => x.net)),
+    DX.ck('GROSS PROFIT', DX.fk(C.pr), DX.dl(P && DX.pct(C.pr, P.pr), pS), `margin ${C.mg.toFixed(1)}%${P ? ` (${DX.sg(C.mg - P.mg)} pp)` : ''} · rank ${rk('pr')}`, DS.map(x => x.pr)),
+    DX.ck('RETURNS', C.rp.toFixed(1) + '<small>%</small>', DX.dl(P && C.rp - P.rp, pS, 1, ' pp'), `${money(C.ret)} AED of ${DX.fk(C.tot)} billed`, DS.map(x => x.rp)),
+    DX.ck('COLLECTIONS', DX.fk(coll), '<div class="kd mu">from van days</div>', `credit sales ${DX.fk(C.cred)} · ${(C.tot ? C.cred / C.tot * 100 : 0).toFixed(0)}%`, vans.map(v => v.coll)),
+    DX.ck('CUSTOMERS SERVED', C.cu, P ? `<div class="kd" style="color:${C.cu >= P.cu ? '#1b8a4a' : '#b4412f'}">${C.cu >= P.cu ? '▲ +' : '▼ '}${C.cu - P.cu} vs ${pS}</div>` : DX.dl(null, pS), `${C.vis} visits · ${lost.length} not billed since ${pS}`, DS.map(x => x.cu)),
+    DX.ck('AVG SALE PER VISIT', Math.round(C.vis ? C.tot / C.vis : 0).toLocaleString('en-US'), DX.dl(P && P.vis ? DX.pct(C.tot / (C.vis || 1), P.tot / P.vis) : null, pS), 'billed ÷ customer visits · AED', DS.map(x => x.vis ? x.tot / x.vis : 0))].join('');
+  const T2 = (head, rows) => `<table class="t">${head}${rows || '<tr><td class="l mu">Nothing in this period.</td></tr>'}</table>`;
+  $('#v').innerHTML = `<div class="ceo"><div class="ctop"><div><div class="eyebrow">SUMMARY · SALESMAN OVERVIEW</div><h1>${esc(S.smo)} <span style="display:inline-block;background:#FFCE12;color:#0E3B26;font-size:11px;font-weight:800;border-radius:4px;padding:2px 6px;vertical-align:middle">#${rk('net')} NET SALES</span> — ${esc(DX.lab())}</h1>
+      <div class="asof">${S.brs.length > 1 ? 'Both companies' : esc(S.branches.find(b => b.id === S.brs[0])?.name || '')} · compared with the same dates in ${pS}</div></div>
+      <div class="flt noprint">${DX.perSeg()}${tools()}</div></div>
+    <div class="flt noprint" style="margin:-4px 0 14px">${DX.seg('csm', rank.map(r => [r.n, r.n]), S.smo)}</div>
+    <div class="ckpis">${k}</div>
+    <div class="cgrid g21"><div class="cc"><div class="ct"><h3>Net sales — cumulative</h3><div class="legend"><span><i></i>${esc(DX.lab())}</span>${P ? `<span><i style="background:#b9c4bd"></i>Same dates ${pS}</span>` : ''}<span><i style="background:#cfe3d6;height:8px"></i>Daily</span></div></div>${svg}</div>
+      <div class="cc"><div class="ct"><h3>Needs attention</h3><span>auto-checked</span></div>${al.join('') || DX.al('#1b8a4a', 'All checks clear', '')}</div></div>
+    <div class="cgrid g21"><div class="cc"><div class="ct"><h3>Items sold</h3><span>qty · net AED · share · margin · vs ${pS}</span></div>${T2('<tr><th class="l">Item</th><th>Qty</th><th>Net</th><th>Share</th><th>Margin</th><th>vs ' + pS + '</th></tr>', its.map(i => `<tr><td class="l">${esc(i.n)}</td><td>${Math.round(i.q).toLocaleString('en-US')}</td><td><b>${money(i.net)}</b></td><td style="width:120px"><span class="mini"><div style="width:${(i.net / imx * 100).toFixed(0)}%"></div></span>${(C.net ? i.net / C.net * 100 : 0).toFixed(1)}%</td><td style="${i.mg < 10 ? 'color:#b4412f;font-weight:700' : ''}">${i.mg.toFixed(1)}%</td><td>${DX.vs(i.vs)}</td></tr>`).join(''))}</div>
+      <div class="cc"><div class="ct"><h3>Van days</h3><span>packets · cash AED</span></div>${T2('<tr><th class="l">Day</th><th class="l">Status</th><th>Load</th><th>Sold</th><th>Return</th><th>Short</th><th>Excess</th><th>Cash</th></tr>', vans.map(v => `<tr><td class="l">${fmtD(v.d)}</td><td class="l">${esc(v.st.charAt(0) + v.st.slice(1).toLowerCase())}</td><td>${v.load}</td><td>${v.sale}</td><td>${v.ret}</td><td style="${v.short ? 'color:#b4412f;font-weight:700' : ''}">${v.short || '—'}</td><td style="${v.exc ? 'color:#b26a00;font-weight:700' : ''}">${v.exc || '—'}</td><td>${money(v.cash)}</td></tr>`).join(''))}</div></div>
+    <div class="cgrid g3"><div class="cc"><div class="ct"><h3>Top customers</h3><span>net · share · vs ${pS}</span></div>${T2('', top.map(([key, o]) => `<tr><td class="l">${esc(o.n)}</td><td><b>${money(o.net)}</b></td><td>${(C.net ? o.net / C.net * 100 : 0).toFixed(1)}%</td><td>${DX.vs(PC[key] ? DX.pct(o.net, PC[key].net) : null)}</td></tr>`).join(''))}</div>
+      <div class="cc"><div class="ct"><h3>Billed in ${pS}, not this period</h3><span>last bill · billed</span></div>${T2('', lost.map(([key, o]) => `<tr><td class="l">${esc(o.n)}</td><td class="l mu">${fmtD(o.last)}</td><td>${money(o.tot)}</td></tr>`).join(''))}</div>
+      <div class="cc"><div class="ct"><h3>Highest returns</h3><span>returns % · AED</span></div>${T2('', hiR.map(o => `<tr><td class="l">${esc(o.n)}</td><td style="${o.rp >= 4.5 ? 'color:#b4412f;font-weight:700' : ''}">${o.rp.toFixed(1)}%</td><td>${money(o.tot - o.net)}</td></tr>`).join(''))}</div></div>
+    <div class="foot">Same figures and definitions as the Overview · Rank = position among salesmen for the same dates · Comparison: ${fmtD(pFrom)} – ${fmtD(pTo)}</div></div>`;
+  DX.bindPer(); $('#csm')?.querySelectorAll('span').forEach(s => s.onclick = () => { S.smo = s.dataset.k; vSalesman(); });
+  bindTools('Salesman overview ' + S.smo, () => [['Items', [{k:'n',l:'Item'},{k:'q',l:'Qty',sum:1},{k:'net',l:'Net',money:1,sum:1},{k:'mg',l:'Margin %'}], its.map(i => ({ ...i, mg:+i.mg.toFixed(1) }))],
+    ['Customers', [{k:'n',l:'Customer'},{k:'net',l:'Net',money:1,sum:1}], Object.values(CC).sort((a, b) => b.net - a.net)], ['Van days', [{k:'d',l:'Day'},{k:'st',l:'Status'},{k:'load',l:'Load'},{k:'sale',l:'Sold'},{k:'ret',l:'Return'},{k:'short',l:'Short'},{k:'exc',l:'Excess'},{k:'cash',l:'Cash',money:1}], vans]]);
+}
+
+// ---------- SUMMARY › WAREHOUSE DASHBOARD: production and cleaning (closed batches) ----------
+async function vWhDash(){ const __t = S.nav; loading(); const PR = S.whp || 'PRODUCTION';
+  const B = await q(sb.from('wh_batches').select('*').in('branch_id', S.brs).gte('work_date', S.from).lte('work_date', S.date)), Bp = B.filter(b => PR === 'BOTH' || b.process === PR);
+  const ok = Bp.filter(b => b.status !== 'CANCELLED'), cl = ok.filter(b => b.status === 'CLOSED'), op = ok.filter(b => b.status === 'ISSUED');
+  const L = cl.length ? await byIds('wh_lines', 'batch_id,line_type,item_id,for_item_id,qty,egg_pcs', 'batch_id', cl.map(b => b.id)) : [];
+  if (__t !== S.nav) return;
+  const s = (a, k) => a.reduce((x, b) => x + num(b[k]), 0), iss = s(cl, 'issued_egg_pcs'), br = s(cl, 'broken_pcs'), ws = s(cl, 'waste_pcs'), packs = s(cl, 'fg_packs'), bal = s(cl, 'balance_egg_pcs'), wp = iss ? (br + ws) / iss * 100 : 0;
+  const oph = cl.length ? cl.reduce((a, b) => a + num(b.output_per_staff_hour), 0) / cl.length : 0, hrs = cl.length ? cl.reduce((a, b) => a + num(b.hours), 0) / cl.length : 0;
+  const cln = cl.filter(b => b.process === 'CLEANING'), cGood = s(cln, 'good_egg_pcs'), cIss = s(cln, 'issued_egg_pcs'), cWst = s(cln, 'waste_pcs');
+  const dd = [...new Set(cl.map(b => b.work_date))].sort().map(d => { const c = cl.filter(b => b.work_date === d); return { d, p:s(c, 'fg_packs'), i:s(c, 'issued_egg_pcs'), w:s(c, 'broken_pcs') + s(c, 'waste_pcs') }; });
+  const pm = {}; L.filter(l => l.line_type === 'FG').forEach(l => { const o = pm[l.item_id] = pm[l.item_id] || { n:iNm(l.item_id), p:0, e:0, b:new Set() }; o.p += num(l.qty); o.e += num(l.egg_pcs); o.b.add(l.batch_id); });
+  const prod = Object.values(pm).sort((a, b) => b.p - a.p), pmx = Math.max(1, ...prod.map(p => p.p));
+  const st = {}; cl.forEach(b => (b.staff_ids || []).forEach(id => { const o = st[id] = st[id] || { n:smNm(id) || id, b:0, p:0, h:0 }; o.b++; o.p += num(b.fg_packs) / ((b.staff_ids || []).length || 1); o.h += num(b.output_per_staff_hour); }));
+  const staff = Object.values(st).map(o => ({ ...o, oph:o.b ? o.h / o.b : 0 })).sort((a, b) => b.p - a.p);
+  const mm = {}; L.forEach(l => { const it = item(l.item_id); if (it.item_type !== 'MATERIAL') return; const o = mm[l.item_id] = mm[l.item_id] || { n:iNm(l.item_id), iss:0, bal:0, w:0 }; if (l.line_type === 'ISSUE MATERIAL') o.iss += num(l.qty); if (l.line_type === 'BALANCE') o.bal += num(l.qty); if (l.line_type === 'MATERIAL WASTE') o.w += num(l.qty); });
+  const mats = Object.values(mm).filter(m => m.iss).sort((a, b) => b.iss - a.iss);
+  const now = Date.now(), old = op.map(b => ({ no:b.batch_no, h:Math.round((now - Date.parse(b.issued_at)) / 36e5) })).filter(x => x.h > 24).sort((a, b) => b.h - a.h);
+  const dif = cl.filter(b => num(b.egg_diff) !== 0), avgO = staff.length ? staff.reduce((a, x) => a + x.oph, 0) / staff.length : 0, low = staff.filter(x => x.b >= 3 && x.oph < avgO * .5);
+  const al = [];
+  if (old.length) al.push(DX.al('#b4412f', `${old.length} batch${old.length > 1 ? 'es' : ''} open more than 24 hours`, old.slice(0, 4).map(x => `${esc(x.no)} · ${x.h} h`).join(' · ') + ' → return not posted'));
+  if (dif.length) al.push(DX.al('#e0a100', `${dif.length} batch${dif.length > 1 ? 'es' : ''} closed with an egg difference`, dif.slice(0, 4).map(b => `${esc(b.batch_no)} ${DX.sg(num(b.egg_diff)).replace('.0', '')}`).join(' · ')));
+  low.slice(0, 2).forEach(x => al.push(DX.al('#e0a100', `${esc(x.n)}: ${Math.round(x.oph)} packets per staff-hour`, `less than half the team average (${Math.round(avgO)})`)));
+  S.brs.forEach(id => { if (!cl.some(b => b.branch_id === id)) al.push(DX.al('#6b756f', `${esc(S.branches.find(b => b.id === id)?.name || '')}: no batches closed`, 'for these dates')); });
+  al.push(DX.al(wp <= 1.5 ? '#1b8a4a' : '#b4412f', `Waste ${wp.toFixed(2)}% ${wp <= 1.5 ? '— within 1.5%' : '— above 1.5%'}`, `broken ${money(br).replace('.00', '')} · waste ${money(ws).replace('.00', '')} eggs of ${DX.fk(iss)} issued`));
+  // chart: packets per day (bars) and waste % (line)
+  const W = 760, H = 230, Lf = 50, Bt = 22, T = 10, mx = Math.max(1, ...dd.map(x => x.p)) * 1.12, xs = i => Lf + 30 + (dd.length > 1 ? i / (dd.length - 1) : .5) * (W - Lf - 110), bw = Math.min(56, (W - Lf - 60) / Math.max(1, dd.length) * .6), wmax = Math.max(2.5, ...dd.map(x => x.i ? x.w / x.i * 100 * 1.2 : 0));
+  const yw = x => H - Bt - (x.i ? x.w / x.i * 100 : 0) / wmax * (H - Bt - T);
+  const svg = dd.length ? `<svg viewBox="0 0 ${W} ${H}" class="cchart">${[0, .25, .5, .75, 1].map(f => `<line x1="${Lf}" x2="${W - 8}" y1="${H - Bt - f * (H - Bt - T)}" y2="${H - Bt - f * (H - Bt - T)}" stroke="#eef2ef"/>`).join('')}
+    ${dd.map((x, i) => `<rect x="${(xs(i) - bw / 2).toFixed(1)}" y="${(H - Bt - x.p / mx * (H - Bt - T)).toFixed(1)}" width="${bw.toFixed(1)}" height="${(x.p / mx * (H - Bt - T)).toFixed(1)}" fill="#10783B" rx="3"/><text x="${xs(i).toFixed(1)}" y="${(H - Bt - x.p / mx * (H - Bt - T) - 5).toFixed(1)}" text-anchor="middle" style="fill:#0E3B26;font-weight:700">${x.p.toLocaleString('en-US')}</text>`).join('')}
+    <polyline points="${dd.map((x, i) => xs(i).toFixed(1) + ',' + yw(x).toFixed(1)).join(' ')}" fill="none" stroke="#e0a100" stroke-width="2" stroke-dasharray="5 3"/>
+    ${dd.map((x, i) => `<circle cx="${xs(i).toFixed(1)}" cy="${yw(x).toFixed(1)}" r="4" fill="#FFCE12" stroke="#0E3B26"/><text x="${(xs(i) + bw / 2 + 4).toFixed(1)}" y="${(yw(x) + 4).toFixed(1)}" style="fill:#b26a00;font-weight:700">${(x.i ? x.w / x.i * 100 : 0).toFixed(2)}%</text>`).join('')}
+    ${dd.map((x, i) => i % Math.ceil(dd.length / 12) === 0 || i === dd.length - 1 ? `<text x="${xs(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${fmtD(x.d).slice(0, 6)}</text>` : '').join('')}</svg>` : '<p class="muted">No closed batches for these dates.</p>';
+  const k = [
+    DX.ck('BATCHES', cl.length, `<div class="kd mu">${op.length} open · ${Bp.filter(b => b.status === 'CANCELLED').length} cancelled</div>`, PR === 'BOTH' ? 'production + cleaning' : PR.toLowerCase(), dd.map(x => x.p)),
+    DX.ck('PACKETS PRODUCED', DX.fk(packs), '<div class="kd mu">closed batches</div>', packs ? `${(prod.reduce((a, p) => a + p.e, 0) / packs).toFixed(1)} eggs per packet avg` : '', dd.map(x => x.p)),
+    DX.ck('RAW EGG ISSUED', DX.fk(iss), `<div class="kd mu">used ${DX.fk(iss - bal - br - ws)}</div>`, `balance back to store ${DX.fk(bal)}`, dd.map(x => x.i)),
+    DX.ck('WASTE', wp.toFixed(2) + '<small>%</small>', `<div class="kd" style="color:${wp <= 1.5 ? '#1b8a4a' : '#b4412f'}">${wp <= 1.5 ? 'within' : 'above'} 1.5%</div>`, `broken ${money(br).replace('.00', '')} · waste ${money(ws).replace('.00', '')} eggs`, dd.map(x => x.i ? x.w / x.i * 100 : 0)),
+    DX.ck('OUTPUT PER STAFF-HOUR', Math.round(oph), '<div class="kd mu">packets</div>', `avg batch ${hrs.toFixed(1)} h`, null),
+    DX.ck('CLEANING', cln.length, `<div class="kd mu">${cln.length ? 'batches' : 'no cleaning batches'}</div>`, cIss ? `good ${(cGood / cIss * 100).toFixed(1)}% · waste ${(cWst / cIss * 100).toFixed(1)}%` : 'eggs cleaned · good % · waste %', null)].join('');
+  const T2 = (head, rows) => `<table class="t">${head}${rows || '<tr><td class="l mu" colspan="5">Nothing in this period.</td></tr>'}</table>`;
+  $('#v').innerHTML = `<div class="ceo"><div class="ctop"><div><div class="eyebrow">SUMMARY · WAREHOUSE DASHBOARD</div><h1>Production and cleaning — ${esc(DX.lab())}</h1>
+      <div class="asof">${S.brs.length > 1 ? 'Both companies' : esc(S.branches.find(b => b.id === S.brs[0])?.name || '')} · closed batches · warehouse data from 01-Dec-2026</div></div>
+      <div class="flt noprint">${DX.perSeg()}${DX.seg('cwp', [['PRODUCTION','Production'],['CLEANING','Cleaning'],['BOTH','Both']], PR)}${tools()}</div></div>
+    <div class="ckpis">${k}</div>
+    <div class="cgrid g21"><div class="cc"><div class="ct"><h3>Packets produced per day</h3><div class="legend"><span><i></i>Packets</span><span><i style="background:#e0a100"></i>Waste % (broken + waste ÷ issued)</span></div></div>${svg}</div>
+      <div class="cc"><div class="ct"><h3>Needs attention</h3><span>auto-checked</span></div>${al.join('')}</div></div>
+    <div class="cgrid g3"><div class="cc"><div class="ct"><h3>By product</h3><span>batches · packets · share · eggs used</span></div>${T2('<tr><th class="l">Product</th><th>Batches</th><th>Packets</th><th>Share</th><th>Eggs</th></tr>', prod.map(p => `<tr><td class="l">${esc(p.n)}</td><td>${p.b.size}</td><td><b>${p.p.toLocaleString('en-US')}</b></td><td style="width:110px"><span class="mini"><div style="width:${(p.p / pmx * 100).toFixed(0)}%"></div></span>${(packs ? p.p / packs * 100 : 0).toFixed(1)}%</td><td>${p.e.toLocaleString('en-US')}</td></tr>`).join(''))}</div>
+      <div class="cc"><div class="ct"><h3>By staff</h3><span>packets shared per batch</span></div>${T2('<tr><th class="l">Staff</th><th>Batches</th><th>Packets</th><th>Per staff-hour</th></tr>', staff.map(x => `<tr><td class="l"><b>${esc(x.n)}</b></td><td>${x.b}</td><td>${Math.round(x.p).toLocaleString('en-US')}</td><td style="${x.oph < avgO * .5 ? 'color:#b4412f;font-weight:700' : ''}">${Math.round(x.oph)}</td></tr>`).join(''))}</div>
+      <div class="cc"><div class="ct"><h3>Trays and labels</h3><span>pcs</span></div>${T2('<tr><th class="l">Material</th><th>Issued</th><th>Used</th><th>Back</th><th>Damaged</th></tr>', mats.map(m => `<tr><td class="l">${esc(m.n)}</td><td>${m.iss.toLocaleString('en-US')}</td><td>${(m.iss - m.bal - m.w).toLocaleString('en-US')}</td><td>${m.bal.toLocaleString('en-US')}</td><td>${m.w || '—'}</td></tr>`).join(''))}</div></div>
+    <div class="foot">Waste % = (broken + waste) ÷ raw egg issued · Used = issued − balance − broken − waste · Per staff-hour = packets ÷ (staff × hours) · staff in red: less than half the team average</div></div>`;
+  DX.bindPer(); $('#cwp')?.querySelectorAll('span').forEach(x => x.onclick = () => { S.whp = x.dataset.k; vWhDash(); });
+  bindTools('Warehouse dashboard', () => [['By product', [{k:'n',l:'Product'},{k:'p',l:'Packets',sum:1},{k:'e',l:'Eggs',sum:1}], prod], ['By staff', [{k:'n',l:'Staff'},{k:'b',l:'Batches'},{k:'p',l:'Packets'},{k:'oph',l:'Per staff-hour'}], staff.map(x => ({ ...x, p:Math.round(x.p), oph:Math.round(x.oph) }))],
+    ['Trays and labels', [{k:'n',l:'Material'},{k:'iss',l:'Issued'},{k:'bal',l:'Back'},{k:'w',l:'Damaged'}], mats], ['Per day', [{k:'d',l:'Date'},{k:'p',l:'Packets'},{k:'i',l:'Eggs issued'},{k:'w',l:'Broken + waste'}], dd]]);
 }
 async function vSheets(){ const __t = S.nav;
   // Old SALES_PORTAL daily sheets screen (old-sheets.js): same layout, print A4, Save PDF, Excel and CSV — data live from the database.
