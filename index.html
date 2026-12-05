@@ -235,7 +235,7 @@
 <script>/* loading % : counts database requests in flight; bar on top + "Loading… NN%" */
 (function(){var S=0,D=0,P=0,bar,lab,t;function ui(){if(!bar){bar=document.createElement('div');bar.style.cssText='position:fixed;top:0;left:0;height:3px;background:#1B4332;z-index:9999;transition:width .2s;width:0';lab=document.createElement('div');lab.style.cssText='position:fixed;top:8px;right:12px;z-index:9999;background:#1B4332;color:#fff;font:600 12px system-ui;padding:3px 9px;border-radius:10px';document.body.appendChild(bar);document.body.appendChild(lab);}var on=S>D;bar.style.width=(on?P:100)+'%';bar.style.opacity=lab.style.opacity=on?1:0;lab.textContent='Loading… '+P+'%';document.querySelectorAll('.mjpct').forEach(function(e){e.textContent=P+'%';});}
 function step(){P=Math.max(P,Math.min(99,Math.round(D/Math.max(S,1)*100)));if(S===D){P=100;clearTimeout(t);t=setTimeout(function(){if(S===D){S=D=P=0;}},400);}if(document.body)ui();}
-var F=window.fetch;window.fetch=function(u){var sup=/supabase\.co/.test(String(u&&u.url||u));if(!sup)return F.apply(this,arguments);if(S===D){S=D=P=0;}S++;step();var r=F.apply(this,arguments);r.then(function(){D++;step();},function(){D++;step();});return r;};})();</script><script>window.MJ_AUTH_KEY = 'sb-xhndwjkqfqmmpfcglqzu-auth-token';</script><script src="mj-bridge.js?v=37"></script><script src="old-sheets.js?v=13"></script><script src="old-views.js?v=13"></script>
+var F=window.fetch;window.fetch=function(u){var sup=/supabase\.co/.test(String(u&&u.url||u));if(!sup)return F.apply(this,arguments);if(S===D){S=D=P=0;}S++;step();var r=F.apply(this,arguments);r.then(function(){D++;step();},function(){D++;step();});return r;};})();</script><script>window.MJ_AUTH_KEY = 'sb-xhndwjkqfqmmpfcglqzu-auth-token';</script><script src="mj-bridge.js?v=37"></script><script src="old-sheets.js?v=13"></script><script src="old-views.js?v=14"></script>
 <script type="module">
 import { createClient } from './vendor/supabase-2.119.2.esm.js';
 
@@ -325,8 +325,10 @@ function tabsFor(){
   const inOE = ['load','ret','req'], hasOE = S.me?.role !== 'SALESMAN' && (canV('oe') || inOE.some(k => canV(k)));
   const t = [], G = (g, ...x) => x.forEach(([k,l]) => { if (k === 'oe' ? hasOE : (canV(k) && !(hasOE && inOE.includes(k)))) t.push([k,l,g]); });
   G('Summary', ['ov','Overview'], ['dd','Daily dashboard']);
-  G('Daily flow', ['load','Loading'], ['ret','Return'], ['days','Van days'], ['oe','Office entry'], ...(['ADMIN','ACCOUNTANT'].includes(S.me?.role) ? [['pc','Cash sheet']] : []), ['wh','Warehouse'], ['ite','I Trade entry'], ['sc','Stock count'], ['imp','Sales import'], ['sri','Stock report'], ['req','Requirement']);
-  G('Reports', ['ds','Daily sheets'], ['se','Short & excess'], ['wo','FOC & write-offs'], ['qs','Qty by salesman']);
+  G('Daily flow', ['load','Loading'], ['ret','Return'], ['oe','Office entry'], ...(['ADMIN','ACCOUNTANT'].includes(S.me?.role) ? [['pc','Cash sheet']] : []), ['wh','Warehouse'], ['ite','I Trade entry'], ['sc','Stock count'], ['ds','Daily sheets'], ['req','Requirement']);
+  G('Upload', ['imp','Sales import'], ['sri','Stock report']);
+  G('Salesman', ['days','Van days']);
+  G('Reports', ['se','Short & excess'], ['wo','Salesman return'], ['qs','Qty by salesman']);
   if (canV('wh')) t.push(['whr','Warehouse report','Reports']);
   G('Analysis', ['sa','Sales analysis'], ['lr','Loading & return'], ['vl','Van log'], ['co','Collections'], ['ex','Expenses']);
   if (has('ADMIN')) t.push(['itm','Items & BOM','Admin'], ['stf','Users','Admin'], ['em','Email reports','Admin'], ['set','Settings','Admin'], ['acc','Role access','Admin']);
@@ -394,6 +396,9 @@ function render(){
 const GICON = (() => { const sv = p => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   return { Summary: sv('<rect x="4" y="4" width="6" height="7" rx="1"/><rect x="14" y="4" width="6" height="4" rx="1"/><rect x="14" y="12" width="6" height="8" rx="1"/><rect x="4" y="15" width="6" height="5" rx="1"/>'),
     'Daily flow': sv('<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>'),
+    Upload: sv('<path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/>'),
+    Salesman: sv('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'),
+    Customer: sv('<path d="M3 10l9-6 9 6v10H3z"/><path d="M9 20v-6h6v6"/>'),
     Reports: sv('<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>'),
     Analysis: sv('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'),
     Admin: sv('<circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>'),
@@ -1157,7 +1162,7 @@ async function ovTop(__t){
   wb.forEach(b => { if (isTd(b.issued_at)) ev.push([dt(b.issued_at), b.process === 'CLEANING' ? 'CLEANING' : 'PRODUCTION', b.batch_no + ' issued']); if (isTd(b.returned_at)) ev.push([dt(b.returned_at), 'RETURN', b.batch_no + ' returned']); });
   em.forEach(e => ev.push([dt(e.sent_at), 'EMAIL', e.report.replace(/_/g, ' ').toLowerCase() + ' ' + String(e.status || '').toLowerCase()]));
   ev.sort((a, b) => a[0] < b[0] ? 1 : -1);
-  const QR = [['ds','Daily sheets'],['se','Short & excess'],['wo','FOC & write-offs'],['qs','Qty by salesman'],['pc','Cash sheet'],['sa','Sales analysis']].filter(([k]) => tabsFor().some(t => t[0] === k));
+  const QR = [['ds','Daily sheets'],['se','Short & excess'],['wo','Salesman return'],['qs','Qty by salesman'],['pc','Cash sheet'],['sa','Sales analysis']].filter(([k]) => tabsFor().some(t => t[0] === k));
   const el = document.createElement('div'); el.className = 'ovtop';
   el.innerHTML = `<div class="card ovwel"><div class="ravatar" style="width:52px;height:52px;font-size:16px;margin:0">${esc(String(S.me.name||'').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}</div>
       <div><span class="muted" style="font-size:12px">Welcome,</span><h3 style="margin:2px 0">${esc(S.me.name)}</h3><span class="muted" style="font-size:12.5px">${esc(S.me.designation || RN(S.me.role))} · ${fmtD(td)}</span></div></div>
