@@ -2,13 +2,14 @@
 -- EMAIL VAN KM - CREATE
 -- New 11:00 email VAN_KM replaces VAN_LOAD (van load & boarded qty is no longer needed):
 -- for each van loaded today: vehicle, its last unloading (date, time, km), today's load time and km,
+-- Sent once every van that loaded on the last working day has loaded today, or at 09:00 at the latest.
 -- KM after unloading (= load km - last unload km of the same vehicle), and a note only when the vehicle
 -- is missing or the same vehicle is on another salesman today. Whoever had VAN_LOAD ticked now has VAN_KM.
 -- Revert: EMAIL VAN KM - REVERT.sql
 -- =====================================================================
 create or replace function public.mail_vankm(p_date date)
 returns jsonb language plpgsql stable security definer set search_path = public as $$
-declare units jsonb := '[]'; b record; rows jsonb; g_n int := 0; g_r int := 0;
+declare units jsonb := '[]'; b record; rows jsonb; g_n int := 0; g_r int := 0; v_exp int; v_prev date;
 begin
   if public.my_role() not in ('ADMIN','VIEWER') then raise exception 'Not allowed'; end if;
   for b in select id, name from public.branches order by id loop
@@ -29,7 +30,9 @@ begin
       select g_r + count(*) into g_r from jsonb_array_elements(rows) r where (r->>6)::numeric > 15;
     end if;
   end loop;
-  return jsonb_build_object('date', p_date, 'units', units, 'summary', jsonb_build_object('vans', g_n, 'over15', g_r));
+  select max(business_date) into v_prev from public.van_day where business_date < p_date;
+  select count(distinct salesman_id) into v_exp from public.van_day where business_date = v_prev;   -- vans expected today = salesmen who loaded on the last working day
+  return jsonb_build_object('date', p_date, 'units', units, 'summary', jsonb_build_object('vans', g_n, 'over15', g_r, 'expected', coalesce(v_exp, 0)));
 end $$;
 revoke all on function public.mail_vankm(date) from public, anon;
 grant execute on function public.mail_vankm(date) to authenticated;

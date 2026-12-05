@@ -2373,7 +2373,7 @@ async function vOffice(){ const __t = S.nav;
 // Who gets which scheduled email (sent by the "Mahrjan Mailer" Apps Script) and what was sent.
 async function vEmail(){ const __t = S.nav;
   loading();
-  const REP = [['VAN_LOAD','Van load 11:00'],['SALES_QTY','Daily sales qty'],['DAMAGE','Sales & damage'],['GRV','GRV vs damage'],['VISIT','Visit status'],['DAILY_SE','Daily short & excess'],['HEALTH','Daily check'],
+  const REP = [['VAN_LOAD','Van load 11:00'],['SALES_QTY','Daily sales qty'],['DAMAGE','Sales & damage'],['GRV','GRV vs damage'],['VISIT','Visit status'],['DAILY_SE','Daily short & excess'],['VAN_KM','Van KM (morning)'],['HEALTH','Daily check'],
     ['VARIANCE','Weekly short & excess'],['FOC','Weekly FOC'],['EXPIRY','Weekly expiry'],['QTY_MTD','Monthly qty (MTD)'],['STOCK_COUNT','Weekly stock count'],['ALERTS','Report not sent'],['BACKUP','Backup']];
   let [R, L] = await Promise.all([q(sb.from('email_recipients').select('*').order('name')), q(sb.from('email_log').select('*').order('id', { ascending:false }).limit(60)).catch(() => [])]);
   const co = id => id == null ? 'Both' : (S.branches.find(b => b.id === id)?.code === 'MGT' ? 'Ajman' : 'Al Quoz');

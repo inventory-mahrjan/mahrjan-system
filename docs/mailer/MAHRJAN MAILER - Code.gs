@@ -12,7 +12,7 @@
  *      (Admin → Email reports).
  *
  * SCHEDULE (Dubai): same as the old Daily Check
- *   11:00            VAN_LOAD   van load & boarded qty (today)
+ *   06:30 – 09:00  VAN_KM     van km: last unloading vs today's loading — once every van has loaded, 09:00 at the latest
  *   20:30 – 01:00    SALES_QTY, DAMAGE, GRV, VISIT for today's work day — sent once every boarded van has a
  *                    return and sales are imported; at 01:00 sent anyway
  *   03:05            HEALTH     daily check (yesterday)
@@ -27,7 +27,7 @@ var SB_URL = 'https://xhndwjkqfqmmpfcglqzu.supabase.co';
 var SB_KEY = 'sb_publishable_emOqI1PWaSA7B5s56v-ERg_RrxZ9weu';   // public key; the data is protected by the login
 var TZ = 'Asia/Dubai';
 var TITLES = { VAN_LOAD: 'VAN LOAD & BOARDED QTY', SALES_QTY: 'DAILY SALES QTY', DAMAGE: 'SALESMAN WISE SALES & DAMAGE', GRV: 'GRV VS DAMAGE / WASTE / EXPIRY',
-  VISIT: 'CUSTOMER VISIT STATUS', DAILY_SE: 'DAILY SHORT & EXCESS', HEALTH: 'MAHRJAN DAILY CHECK', VARIANCE: 'WEEKLY SHORT & EXCESS', FOC: 'WEEKLY FOC', EXPIRY: 'WEEKLY EXPIRY', QTY_MTD: 'MONTHLY SALES QTY (MTD)', STOCK_COUNT: 'WEEKLY STOCK COUNT' };
+  VISIT: 'CUSTOMER VISIT STATUS', DAILY_SE: 'DAILY SHORT & EXCESS', VAN_KM: 'VAN KM', HEALTH: 'MAHRJAN DAILY CHECK', VARIANCE: 'WEEKLY SHORT & EXCESS', FOC: 'WEEKLY FOC', EXPIRY: 'WEEKLY EXPIRY', QTY_MTD: 'MONTHLY SALES QTY (MTD)', STOCK_COUNT: 'WEEKLY STOCK COUNT' };
 
 // ---------- Supabase ----------
 function token_() {
@@ -244,19 +244,34 @@ function seHtml_(D, units, per) {
     (u.men || []).forEach(function (m) { T.men++; T.s += +m.short || 0; T.e += +m.excess || 0; T.v += +m.value || 0;
       out += '<table style="width:100%;border-collapse:collapse;margin:10px 0 3px"><tr><td style="text-align:left;font-size:15px;font-weight:700">' + esc_(m.name) + (m.van ? ' <span style="font-size:12px;font-weight:400;color:#6b7370">· Van ' + esc_(m.van) + '</span>' : '') + '</td>'
         + '<td style="text-align:right;font-weight:700">Short ' + q_(m.short) + ' · Excess ' + q_(m.excess) + ' · Value ' + m2_(m.value) + '</td></tr></table>'
-        + '<table class="t"><tr><th class="l">Item</th><th>Load</th><th>Sale</th><th>GRV</th><th>Good</th><th>Damage</th><th>Expiry</th><th>Waste</th><th>FOC</th><th>Total return</th><th>Excess</th><th>Short</th></tr>'
+        + '<table class="t" style="table-layout:fixed"><colgroup><col style="width:22%">' + new Array(12).join('<col style="width:7.09%">') + '</colgroup><tr><th class="l">Item</th><th>Load</th><th>Sale</th><th>GRV</th><th>Good</th><th>Damage</th><th>Expiry</th><th>Waste</th><th>FOC</th><th>Total return</th><th>Excess</th><th>Short</th></tr>'
         + (m.lines || []).map(function (L) { return '<tr><td class="l">' + esc_(L[0]) + '</td>' + L.slice(1, 10).map(function (v) { return '<td>' + n(v) + '</td>'; }).join('')
           + '<td class="b" style="color:' + C_.green + '">' + n(L[10]) + '</td><td class="b r">' + n(L[11]) + '</td></tr>'; }).join('') + '</table>'; });
   });
   if (!T.men) out = '<p style="font-size:15px;margin:24px 0">No short or excess.</p>';
   return { html: doc_(head_('DAILY SHORT & EXCESS', '', 'Date: ' + per + ' | Qty in packets | Values in AED') + out, false), T: T };
 }
+
+// ---------- 6. VAN KM (11:00): km run between the last unloading and today's loading, per vehicle ----------
+function vankmHtml_(D, units, per) {
+  var T = { vans: 0, over: 0 }, W = ['15%', '9%', '13%', '11%', '9%', '11%', '12%', '20%'], k = function (v) { return v == null || v === '' ? '' : Number(v).toLocaleString('en-US'); };
+  var out = units.map(function (u) {
+    var over = 0, rows = (u.rows || []).map(function (r) { T.vans++; var g = r[6], red = g != null && g > 15; if (red) { over++; T.over++; }
+      return '<tr><td class="l b">' + esc_(r[0]) + '</td><td>' + (esc_(r[1]) || '—') + '</td><td>' + esc_(r[2]) + '</td><td>' + k(r[3]) + '</td><td>' + esc_(r[4]) + '</td><td>' + k(r[5]) + '</td>'
+        + '<td' + (red ? ' class="b r" style="background:#fde8e4"' : '') + '>' + (g == null ? '' : k(g)) + '</td><td class="l" style="color:#b26a00;font-weight:700">' + esc_(r[7]) + '</td></tr>'; }).join('');
+    return '<div style="background:' + C_.green + ';color:#fff;font-weight:700;letter-spacing:.06em;padding:5px 9px;margin:12px 0 6px">' + esc_(unitName_(u.unit)) + ' UNIT</div>'
+      + '<table class="t" style="table-layout:fixed"><colgroup>' + W.map(function (w) { return '<col style="width:' + w + '">'; }).join('') + '</colgroup>'
+      + '<tr><th class="l">Salesman</th><th>Vehicle</th><th>Last unloading</th><th>Unload KM</th><th>Load time</th><th>Load KM</th><th>KM after unloading</th><th class="l">Note</th></tr>' + rows
+      + '<tr class="grand"><td class="l">TOTAL · ' + (u.rows || []).length + ' vans</td><td></td><td></td><td></td><td></td><td></td><td>' + over + ' over 15 km</td><td></td></tr></table>';
+  }).join('');
+  return { html: doc_(head_('VAN KM', '', 'Date: ' + per) + out, false), T: T };
+}
 function sendReport(rep, from, to, force) {
   to = to || from; var period = from === to ? from : from + '..' + to;
   if (!force && rpc_('mail_sent', { p_report: rep, p_period: period })) { Logger.log(rep + ' ' + period + ': already sent'); return 'done'; }
   var rc = rpc_('mail_recipients', { p_report: rep }) || [];
   if (!rc.length) { Logger.log(rep + ': nobody ticked in Admin → Email reports'); log_(rep, period, null, 'SKIPPED', 'no recipients'); return 'none'; }
-  var LAY = { DAMAGE: damageHtml_, GRV: grvHtml_, SALES_QTY: qtyGridHtml_, VISIT: visitHtml_, DAILY_SE: seHtml_ };
+  var LAY = { DAMAGE: damageHtml_, GRV: grvHtml_, SALES_QTY: qtyGridHtml_, VISIT: visitHtml_, DAILY_SE: seHtml_, VAN_KM: vankmHtml_ };
   if (LAY[rep]) return sendLayout_(rep, from, period, rc, force, LAY[rep]);
   var D = rpc_('mail_data', { p_report: rep, p_from: from, p_to: to });
   if (rep === 'VAN_LOAD' && !(D.summary && D.summary.a)) { log_(rep, period, null, 'SKIPPED', 'nobody boarded'); return 'none'; }
@@ -278,8 +293,9 @@ function sendReport(rep, from, to, force) {
 }
 // the four daily reports in the old Daily Check layout (one PDF per company group: Both / Al Quoz / Ajman)
 function sendLayout_(rep, d, period, rc, force, build) {
-  var D = rep === 'DAILY_SE' ? rpc_('mail_variation', { p_date: d }) : rpc_('mail_daily', { p_report: rep, p_date: d }), per = nice_(d), n = 0, groups = {};
-  var file = { DAMAGE: 'SALESMAN WISE SALES & DAMAGE', GRV: 'GRV VS DAMAGE', SALES_QTY: 'DAILY SALES QTY', VISIT: 'CUSTOMER VISIT STATUS', DAILY_SE: 'DAILY SHORT & EXCESS' }[rep];
+  var D = rep === 'DAILY_SE' ? rpc_('mail_variation', { p_date: d }) : rep === 'VAN_KM' ? rpc_('mail_vankm', { p_date: d }) : rpc_('mail_daily', { p_report: rep, p_date: d }), per = nice_(d), n = 0, groups = {};
+  if (rep === 'VAN_KM' && !(D.units || []).length) { log_(rep, period, null, 'SKIPPED', 'nobody loaded'); return 'none'; }
+  var file = { DAMAGE: 'SALESMAN WISE SALES & DAMAGE', GRV: 'GRV VS DAMAGE', SALES_QTY: 'DAILY SALES QTY', VISIT: 'CUSTOMER VISIT STATUS', DAILY_SE: 'DAILY SHORT & EXCESS', VAN_KM: 'VAN KM' }[rep];
   rc.forEach(function (x) { var k = x.branch_id ? String(x.branch_id) : 'ALL'; (groups[k] = groups[k] || []).push(x); });
   Object.keys(groups).forEach(function (k) {
     var units = k === 'ALL' ? D.units : D.units.filter(function (u) { return String(u.branch_id) === k; }); if (!units.length && rep !== 'DAILY_SE') return;
@@ -287,6 +303,7 @@ function sendLayout_(rep, d, period, rc, force, build) {
     if (rep === 'DAMAGE') sum = 'damage ' + pc_(R.G.dv, R.G.ex) + ' of sales';
     else if (rep === 'GRV') sum = R.diff ? R.diff + ' salesm' + (R.diff === 1 ? 'an' : 'en') + ' not matched' : 'all matched';
     else if (rep === 'VISIT') sum = 'served ' + R.T.served + ' of ' + R.T.total + ' · 30+ days ' + R.T.d31;
+    else if (rep === 'VAN_KM') sum = R.T.vans + ' vans · ' + (R.T.over ? R.T.over + ' over 15 km' : 'none over 15 km');
     else if (rep === 'DAILY_SE') sum = R.T.men ? R.T.men + ' salesm' + (R.T.men === 1 ? 'an' : 'en') + ' · short ' + q_(R.T.s) + ' · excess ' + q_(R.T.e) + ' · AED ' + m2_(R.T.v) : 'no short or excess';
     else sum = units.map(function (u) { return unitName_(u.unit); }).join(' & ');
     var pdf = Utilities.newBlob(R.html, 'text/html', 'r.html').getAs('application/pdf').setName(file.replace(/ /g, '_') + '_' + per + '.pdf');
@@ -302,7 +319,13 @@ function sendLayout_(rep, d, period, rc, force, build) {
 function safe_(rep, from, to) { try { return sendReport(rep, from, to); } catch (e) { Logger.log(rep + ' failed: ' + e.message); log_(rep, to ? from + '..' + to : from, null, 'FAILED', e.message); return 'failed'; } }
 
 // ---------- timers ----------
-function jobVanLoad() { safe_('VAN_LOAD', day_(0)); }
+function jobVanLoad() {   // 06:30 – 09:00 every 30 min: van km, sent once every van has loaded, or at 09:00 at the latest (replaced van load & boarded qty)
+  var d = day_(0), h = Number(Utilities.formatDate(new Date(), TZ, 'H')), m = Number(Utilities.formatDate(new Date(), TZ, 'm'));
+  if (rpc_('mail_sent', { p_report: 'VAN_KM', p_period: d })) return;
+  var S = (rpc_('mail_vankm', { p_date: d }) || {}).summary || {};
+  if ((S.vans || 0) < (S.expected || 0) && h * 60 + m < 9 * 60 - 5) { Logger.log(d + ': ' + (S.vans || 0) + ' of ' + S.expected + ' vans loaded — waiting'); return; }
+  safe_('VAN_KM', d);
+}
 function jobSameDay() {   // 20:30 – 01:00: today's work day (work day ends 02:00)
   var d = day_(6 * 3600000), h = Number(Utilities.formatDate(new Date(), TZ, 'H')), last = h >= 1 && h < 4;
   var R = rpc_('mail_ready', { p_date: d }) || [], boarded = R.reduce(function (a, x) { return a + (x.boarded || 0); }, 0);
@@ -379,21 +402,22 @@ function setup() {
   var H = ['jobVanLoad', 'jobSameDay', 'jobNight', 'jobMorningCheck', 'jobStockCount', 'jobBackup'];
   ScriptApp.getProjectTriggers().forEach(function (t) { if (H.indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t); });
   var at = function (fn, h, m) { ScriptApp.newTrigger(fn).timeBased().atHour(h).nearMinute(m).everyDays(1).inTimezone(TZ).create(); };
-  at('jobVanLoad', 11, 0); at('jobNight', 3, 5); at('jobMorningCheck', 7, 45); at('jobStockCount', 9, 0); at('jobStockCount', 21, 0); at('jobBackup', 2, 30);
+  [[6, 30], [7, 0], [7, 30], [8, 0], [8, 30], [9, 0]].forEach(function (x) { at('jobVanLoad', x[0], x[1]); }); at('jobNight', 3, 5); at('jobMorningCheck', 7, 45); at('jobStockCount', 9, 0); at('jobStockCount', 21, 0); at('jobBackup', 2, 30);
   [[20, 30], [21, 0], [21, 30], [22, 0], [23, 0], [0, 0], [1, 0]].forEach(function (x) { at('jobSameDay', x[0], x[1]); });
   Logger.log('Timers created. Run testAll to check.');
 }
 // ---------- manual ----------
 function testAll() { var y = day_(864e5 + 6 * 3600000), w = lastWeek_(), t = function (r, f, to) { try { Logger.log(r + ': ' + sendReport(r, f, to, true)); } catch (e) { Logger.log(r + ' FAILED: ' + e.message); } };
-  ['VAN_LOAD','SALES_QTY','DAMAGE','GRV','VISIT','HEALTH'].forEach(function (r) { t(r, y, y); });
+  ['VAN_KM','SALES_QTY','DAMAGE','GRV','VISIT','HEALTH'].forEach(function (r) { t(r, y, y); });
   ['VARIANCE','FOC','EXPIRY'].forEach(function (r) { t(r, w.from, w.to); }); t('QTY_MTD', y.slice(0, 8) + '01', y); }
 /** Send yesterday's visit report again (to check its layout). */
 /** Send yesterday's daily short & excess again (to check its layout). */
+function testVanKm() { Logger.log('VAN_KM: ' + sendReport('VAN_KM', day_(0), day_(0), true)); }
 function testDailySe() { var y = day_(864e5 + 6 * 3600000); Logger.log('DAILY_SE: ' + sendReport('DAILY_SE', y, y, true)); }
 function testVisit() { var y = day_(864e5 + 6 * 3600000); Logger.log('VISIT: ' + sendReport('VISIT', y, y, true)); }
 /** Send only the reports that are not sent yet (after a failed testAll). */
 function testRest() { var y = day_(864e5 + 6 * 3600000), w = lastWeek_(), t = function (r, f, to) { try { Logger.log(r + ': ' + sendReport(r, f, to)); } catch (e) { Logger.log(r + ' FAILED: ' + e.message); } };
-  ['VAN_LOAD','SALES_QTY','DAMAGE','GRV','VISIT','HEALTH'].forEach(function (r) { t(r, y, y); });
+  ['VAN_KM','SALES_QTY','DAMAGE','GRV','VISIT','HEALTH'].forEach(function (r) { t(r, y, y); });
   ['VARIANCE','FOC','EXPIRY'].forEach(function (r) { t(r, w.from, w.to); }); t('QTY_MTD', y.slice(0, 8) + '01', y); }
 /** Re-send one report: change the values below, then Run. */
 function sendNow() { sendReport('DAMAGE', '2026-11-20', '2026-11-20', 'CORRECTED'); }
