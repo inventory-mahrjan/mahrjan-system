@@ -1958,7 +1958,7 @@ async function vPetty(){ const __t = S.nav;
   draw();
 }
 const CS_CSS = `.csfab{position:fixed;right:28px;bottom:22px;z-index:15;display:flex;gap:8px;background:#fff;padding:8px;border-radius:12px;border:1px solid #dde2de;box-shadow:0 10px 28px rgba(0,0,0,.16)} @media(max-width:900px){.csfab{right:12px;bottom:78px}} #v:has(.csfab){padding-bottom:70px}
-  .csg{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1.25fr) minmax(0,1fr);gap:12px;align-items:start}.csh{background:#1B4332;color:#fff;font-weight:700;text-align:center;padding:5px;font-size:12px;letter-spacing:.04em}
+  .csg{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1.2fr) minmax(310px,1.1fr);gap:12px;align-items:start}.csh{background:#1B4332;color:#fff;font-weight:700;text-align:center;padding:5px;font-size:12px;letter-spacing:.04em}
   table.cst{width:100%;border-collapse:collapse;font-size:12px}table.cst th{background:#e8efe9;font-weight:700;padding:5px 6px;border:1px solid #cfd6d1;white-space:nowrap}table.cst td{padding:4px 6px;border:1px solid #dde2de;text-align:right;font-variant-numeric:tabular-nums}
   .cbnew{display:grid;grid-template-columns:150px 90px minmax(0,1.4fr) minmax(0,1.2fr) 150px 120px auto;gap:8px;margin:10px 0;padding:10px;background:#f3f6f4;border:1px solid #dde2de;border-radius:8px}.cbnew input,.cbnew select{width:100%;min-width:0}
   table.cst td.l,table.cst th.l{text-align:left}table.cst tr.tot td{font-weight:700;background:#f3f6f4}table.cst td.q{background:#fff6d6}.csin{width:100%;text-align:right;padding:4px 6px}.cshint{font-size:10px;color:#9a6b1d;text-align:right}`;
@@ -2464,7 +2464,7 @@ async function vSettings(){
   loading();
   const L = await q(sb.from('app_settings').select('*').order('key'));
   $('#v').innerHTML = `<div class="card"><h3>Rates & device lock</h3><p class="muted">Carton rate = AED charged per empty carton returned (small / big). A new rate is used for returns saved from now on; days already saved keep their amount.</p>
-    <div class="tw" style="max-width:560px"><table><tr><th class="l">Setting</th><th>Value</th><th>Last changed</th></tr>${L.map(x => `<tr><td class="l">${esc(x.label || x.key)}</td><td><input type="number" step="0.01" min="0" data-k="${esc(x.key)}" value="${x.value}" style="width:100px"></td><td class="muted">${new Date(x.updated_at).toLocaleString('en-GB',{timeZone:'Asia/Dubai'})}</td></tr>`).join('')}</table></div>
+    <div class="tw" style="max-width:960px"><table><tr><th class="l">Setting</th><th>Value</th><th>Last changed</th></tr>${L.map(x => `<tr><td class="l">${esc(x.label || x.key)}</td><td><input type="number" step="0.01" min="0" data-k="${esc(x.key)}" value="${x.value}" style="width:100px"></td><td class="muted">${new Date(x.updated_at).toLocaleString('en-GB',{timeZone:'Asia/Dubai'})}</td></tr>`).join('')}</table></div>
     <div class="row" style="margin-top:8px"><button class="p" id="ssv">Save</button></div></div>
     ${S.me.role === 'ADMIN' ? `<div class="card"><h3>Database backup</h3><p class="muted">Downloads every table of the live database as a zip (one JSON file per table). A copy is also saved every night at 02:30 to the Google Drive folder "Mahrjan Backup".</p><div class="row"><button class="p" id="bkp">Download database backup</button><span id="bkps" class="muted"></span></div></div>` : ''}`;
   $('#bkp') && ($('#bkp').onclick = async () => { const b = $('#bkp'), s = $('#bkps'); b.disabled = true;
