@@ -328,8 +328,10 @@ function tabsFor(){
   G('Daily flow', ['load','Loading'], ['ret','Return'], ['oe','Office entry'], ...(['ADMIN','ACCOUNTANT'].includes(S.me?.role) ? [['pc','Cash sheet']] : []), ['wh','Warehouse'], ['ite','I Trade entry'], ['sc','Stock count'], ['ds','Daily sheets'], ['req','Requirement']);
   G('Upload', ['imp','Sales import'], ['sri','Stock report']);
   G('Salesman', ['days','Van days']);
+  if (canV('days')) t.push(['vr','Vehicle report','Salesman']);
   G('Reports', ['se','Short & excess'], ['wo','Salesman return'], ['qs','Qty by salesman']);
   if (canV('qs')) t.push(['rvl','Van load','Reports'], ['rsd','Sales & damage','Reports'], ['rgr','GRV vs damage','Reports'], ['rvs','Visit status','Reports'], ['rex','Expiry (salesman)','Reports']);
+  if (canV('wh')) t.push(['px','Production expiry (30 days)','Reports']);
   if (canV('wh')) t.push(['whr','Warehouse report','Reports']);
   G('Analysis', ['sa','Sales analysis'], ['lr','Loading & return'], ['vl','Van log'], ['co','Collections'], ['ex','Expenses']);
   if (has('ADMIN')) t.push(['itm','Items & BOM','Admin'], ['stf','Users','Admin'], ['em','Email reports','Admin'], ['set','Settings','Admin'], ['acc','Role access','Admin']);
@@ -406,7 +408,7 @@ const GICON = (() => { const sv = p => `<svg viewBox="0 0 24 24" width="22" heig
     More: sv('<path d="M4 7h16M4 12h16M4 17h16"/>'), Out: sv('<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>') }; })();
 // page entry animation: only when a page opens or its date / company changes, not while the user types or clicks in it
 ['input','change','click'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('#v')) $('#v')?.classList.remove('an'); }, true));
-function view(){ S.nav = (S.nav || 0) + 1; $('#v')?.classList.add('an'); clearCache(); if (S.brs.length > 1 && ['wh','ite','pc','se','wo','whr','dd','sri'].includes(S.tab)) { $('#v').innerHTML = '<div class="card"><p class="muted">This page works for one company at a time. Untick Al Quoz or Ajman in Company.</p></div>'; return; } ({ load:vLoading, ret:vReturn, days:vDays, oe:vOffice, imp:vImport, sri:vStockReport, req:vRequirement, wh:vWarehouse, ite:vItrade, sc:vStock, ov:vOverview, dd:()=>vOld('VanDayView'), whr:()=>vOld('WarehouseView'), ds:vSheets, pc:vPetty, se:()=>vOld('ShortExcessView'), wo:()=>vOld('WriteOffView'), qs:vQtyMail, rvl:()=>vMailRep('VAN_LOAD', S.date, S.date), rsd:()=>vMailRep('DAMAGE', S.date, S.date), rgr:()=>vMailRep('GRV', S.date, S.date), rvs:()=>vMailRep('VISIT', S.date, S.date), rex:()=>vMailRep('EXPIRY', S.from, S.date), sa:vAnalysis, lr:vLoadRet, vl:vVanLog, co:vCollections, ex:vExpenses, stf:vStaff, em:vEmail, set:vSettings, itm:vItems, dc:vCheck, acc:vAccess, none:() => $('#v').innerHTML = '<div class="card"><p class="muted">Your role has no pages yet. Ask the admin to give access in Role access.</p></div>' })[S.tab](); }
+function view(){ S.nav = (S.nav || 0) + 1; $('#v')?.classList.add('an'); clearCache(); if (S.brs.length > 1 && ['wh','ite','pc','se','wo','whr','dd','sri'].includes(S.tab)) { $('#v').innerHTML = '<div class="card"><p class="muted">This page works for one company at a time. Untick Al Quoz or Ajman in Company.</p></div>'; return; } ({ load:vLoading, ret:vReturn, days:vDays, oe:vOffice, imp:vImport, sri:vStockReport, req:vRequirement, wh:vWarehouse, ite:vItrade, sc:vStock, ov:vOverview, dd:()=>vOld('VanDayView'), whr:()=>vOld('WarehouseView'), ds:vSheets, pc:vPetty, se:()=>vOld('ShortExcessView'), wo:()=>vOld('WriteOffView'), qs:vQtyMail, rvl:()=>vMailRep('VAN_LOAD', S.date, S.date), rsd:()=>vMailRep('DAMAGE', S.date, S.date), rgr:()=>vMailRep('GRV', S.date, S.date), rvs:()=>vMailRep('VISIT', S.date, S.date), rex:()=>vMailRep('EXPIRY', S.from, S.date), vr:vVehicle, px:vProdExp, sa:vAnalysis, lr:vLoadRet, vl:vVanLog, co:vCollections, ex:vExpenses, stf:vStaff, em:vEmail, set:vSettings, itm:vItems, dc:vCheck, acc:vAccess, none:() => $('#v').innerHTML = '<div class="card"><p class="muted">Your role has no pages yet. Ask the admin to give access in Role access.</p></div>' })[S.tab](); }
 
 const salesmen = () => S.staff.filter(s => s.role === 'SALESMAN' && s.active && S.brs.includes(s.branch_id));
 const smOptions = sel => salesmen().map(s => `<option value="${s.id}" ${s.id==sel?'selected':''}>${esc(s.name)}</option>`).join('');
@@ -1076,7 +1078,7 @@ async function vItrade(){ const __t = S.nav;
 // =====================================================================
 // REPORTS & ANALYSIS (read-only; all from Supabase, live)
 // =====================================================================
-const RANGE = new Set(['ov','se','wo','qs','sa','lr','vl','co','ex','rex']);
+const RANGE = new Set(['ov','se','wo','qs','sa','lr','vl','co','ex','rex','vr']);
 const smNm = id => S.staff.find(s => s.id === id)?.name || '';
 const iNm = id => { const it = item(id); return it.short_name || it.name || '#' + id; };
 const ord = id => item(id).display_order || 0;
@@ -1390,6 +1392,48 @@ function vQtyMail(){ const m = S.qsm || 'page', seg = `<div class="seg" id="qsm"
   if (m === 'page' && S.brs.length > 1) { $('#v').innerHTML = `<div style="margin:0 0 10px">${seg}</div><div class="card"><p class="muted">This page works for one company at a time. Untick Al Quoz or Ajman in Company.</p></div>`; bind(); return; }
   if (m === 'page') { vOld('QtySalesView'); const h = document.createElement('div'); h.style.margin = '0 0 10px'; h.innerHTML = seg; $('#v').prepend(h); bind(); return; }
   (m === 'day' ? vMailRep('SALES_QTY', S.date, S.date, seg) : vMailRep('QTY_MTD', S.date.slice(0, 8) + '01', S.date, seg)).then(bind);
+}
+
+// ---------- VEHICLE REPORT: km at unloading vs km at the next loading of the same vehicle (gap = km run while it should be parked) ----------
+async function vVehicle(){ const __t = S.nav; loading();
+  const D = await q(sb.from('van_day').select('id,van_id,salesman_id,business_date,start_km,end_km,load_time,unload_time,status').in('branch_id', S.brs).gte('business_date', S.from).lte('business_date', addDays(S.date, 20)).order('business_date'));
+  if (__t !== S.nav) return;
+  const byVan = {}; D.filter(d => d.van_id).forEach(d => (byVan[d.van_id] = byVan[d.van_id] || []).push(d));
+  const rows = [];
+  Object.entries(byVan).forEach(([vid, L]) => L.forEach((d, i) => { if (d.business_date > S.date) return; const n = L[i + 1];
+    const gap = n && d.end_km != null && n.start_km != null ? +n.start_km - +d.end_km : null;
+    rows.push({ van:S.vans.find(v => v.id === +vid)?.van_no || vid, sm:smNm(d.salesman_id), d:d.business_date, ut:String(d.unload_time || '').slice(0, 5), ek:d.end_km, nd:n?.business_date || '', nt:String(n?.load_time || '').slice(0, 5), nk:n?.start_km, nsm:n ? smNm(n.salesman_id) : '', gap,
+      miss:d.end_km == null || (n && n.start_km == null), run:d.end_km != null && d.start_km != null ? +d.end_km - +d.start_km : null }); }));
+  rows.sort((a, b) => a.van.localeCompare(b.van) || a.d.localeCompare(b.d));
+  const red = rows.filter(r => r.gap != null && r.gap > 15).length, miss = rows.filter(r => r.miss).length;
+  const cols = [{k:'van',l:'Vehicle'},{k:'sm',l:'Salesman'},{k:'d',l:'Unload date'},{k:'ut',l:'Unload time'},{k:'ek',l:'Unload km'},{k:'nd',l:'Next load date'},{k:'nt',l:'Next load time'},{k:'nk',l:'Next load km'},{k:'nsm',l:'Next salesman'},{k:'gap',l:'Gap km'},{k:'run',l:'Day run km'}];
+  $('#v').innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"><div><h3 style="margin:0">Vehicle report — km after unloading</h3>
+    <p class="muted" style="margin:4px 0 0">Unloading km vs the next loading km of the same vehicle · more than 15 km in red · ${red} over 15 km · ${miss} with km missing</p></div>${tools()}</div>
+    <div class="table-scroll" style="margin-top:12px"><table><thead><tr>${cols.map(c => `<th class="${['van','sm','d','nd','nsm'].includes(c.k)?'l':''}">${c.l}</th>`).join('')}</tr></thead><tbody>
+    ${rows.map(r => `<tr><td class="l"><b>${esc(r.van)}</b></td><td class="l">${esc(r.sm)}</td><td class="l">${fmtD(r.d)}</td><td>${esc(r.ut)}</td><td>${r.ek ?? '<span class="bad">missing</span>'}</td><td class="l">${r.nd ? fmtD(r.nd) : '<span class="muted">not loaded yet</span>'}</td><td>${esc(r.nt)}</td><td>${r.nd ? (r.nk ?? '<span class="bad">missing</span>') : ''}</td><td class="l">${esc(r.nsm)}</td>
+      <td style="${r.gap != null && r.gap > 15 ? 'background:#fde8e4;color:#b4412f;font-weight:700' : r.gap != null && r.gap < 0 ? 'color:#b26a00;font-weight:700' : ''}">${r.gap ?? (r.miss ? '<span class="bad">km missing</span>' : '')}</td><td>${r.run ?? ''}</td></tr>`).join('') || `<tr><td colspan="11" class="muted">No van days in this period.</td></tr>`}</tbody></table></div>
+    <p class="muted" style="font-size:12px;margin-top:8px">Gap = next loading km − unloading km. A negative gap means the km entered at the next loading is lower than at unloading (check the entry).</p></div>`;
+  bindTools('Vehicle report', [['Vehicle km', cols, rows.map(r => ({ ...r, d:fmtD(r.d), nd:r.nd ? fmtD(r.nd) : '' }))]]);
+}
+// ---------- PRODUCTION: finished goods expiring in the next 30 days (by the raw egg exp date entered at production issue) ----------
+async function vProdExp(){ const __t = S.nav; loading();
+  const B = await q(sb.from('wh_batches').select('id,batch_no,work_date,status,branch_id').in('branch_id', S.brs).eq('process', 'PRODUCTION').in('status', ['ISSUED','CLOSED']).gte('work_date', addDays(S.date, -90)).lte('work_date', S.date));
+  const L = B.length ? await byIds('wh_lines', 'batch_id,line_type,for_item_id,item_id,qty,exp_date', 'batch_id', B.map(b => b.id)) : [];
+  if (__t !== S.nav) return;
+  const lim = addDays(S.date, 30), rows = [], none = [];
+  B.forEach(b => { const ls = L.filter(l => l.batch_id === b.id), prods = [...new Set(ls.filter(l => l.line_type === 'ISSUE RAW' && l.for_item_id).map(l => l.for_item_id))];
+    prods.forEach(f => { const exps = ls.filter(l => l.line_type === 'ISSUE RAW' && l.for_item_id === f && l.exp_date).map(l => l.exp_date).sort(), packs = ls.filter(l => l.line_type === 'FG' && l.item_id === f).reduce((a, l) => a + +l.qty, 0);
+      const o = { b:b.batch_no, wd:b.work_date, st:b.status === 'CLOSED' ? 'Closed' : 'Open', p:iNm(f), packs:packs || '', exp:exps[0] || '' };
+      if (!o.exp) none.push(o); else if (o.exp <= lim) rows.push({ ...o, left:Math.round((Date.parse(o.exp) - Date.parse(S.date)) / 864e5) }); }); });
+  rows.sort((a, b) => a.exp.localeCompare(b.exp)); none.sort((a, b) => b.wd.localeCompare(a.wd));
+  const cols = [{k:'b',l:'Batch'},{k:'wd',l:'Produced'},{k:'p',l:'Product'},{k:'packs',l:'Packets produced'},{k:'exp',l:'Exp date'},{k:'left',l:'Days left'},{k:'st',l:'Status'}];
+  const tb = (R, withExp) => `<div class="table-scroll"><table><thead><tr><th class="l">Batch</th><th class="l">Produced</th><th class="l">Product</th><th>Packets produced</th>${withExp ? '<th class="l">Exp date</th><th>Days left</th>' : ''}<th class="l">Status</th></tr></thead><tbody>
+    ${R.map(r => `<tr><td class="l"><b>${esc(r.b)}</b></td><td class="l">${fmtD(r.wd)}</td><td class="l">${esc(r.p)}</td><td>${r.packs === '' ? '<span class="muted">not returned yet</span>' : money(r.packs).replace(/\.00$/, '')}</td>${withExp ? `<td class="l">${fmtD(r.exp)}</td><td style="${r.left <= 7 ? 'color:#b4412f;font-weight:700' : r.left <= 14 ? 'color:#b26a00;font-weight:700' : ''}">${r.left < 0 ? 'expired' : r.left}</td>` : ''}<td class="l">${r.st}</td></tr>`).join('') || `<tr><td colspan="7" class="muted">Nothing.</td></tr>`}</tbody></table></div>`;
+  $('#v').innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"><div><h3 style="margin:0">Production — expiring in 30 days</h3>
+    <p class="muted" style="margin:4px 0 0">Finished goods whose raw egg exp date (entered at production issue) falls between ${fmtD(S.date)} and ${fmtD(lim)} · batches of the last 90 days</p></div>${tools()}</div>
+    <div style="margin-top:12px">${tb(rows, true)}</div>
+    <h4 style="margin:18px 0 6px">No exp date entered <span class="muted" style="font-weight:400">· ${none.length} product line${none.length === 1 ? '' : 's'}</span></h4>${tb(none, false)}</div>`;
+  bindTools('Production expiring in 30 days', [['Expiring', cols, rows.map(r => ({ ...r, wd:fmtD(r.wd), exp:fmtD(r.exp) }))], ['No exp date', cols.filter(c => !['exp','left'].includes(c.k)), none.map(r => ({ ...r, wd:fmtD(r.wd) }))]]);
 }
 async function vSheets(){ const __t = S.nav;
   // Old SALES_PORTAL daily sheets screen (old-sheets.js): same layout, print A4, Save PDF, Excel and CSV — data live from the database.
