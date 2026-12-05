@@ -456,6 +456,7 @@ async function vLoading(){
     $('#post') && ($('#post').onclick = async () => {
       const ln = [...$('#g').querySelectorAll('tr[data-id]')].map(tr => ({ item_id:+tr.dataset.id, qty:gridValue(tr) })).filter(x => x.qty > 0);
       if (!ln.length) return toast('Enter at least one item', false);
+      if (!(+$('#km').value > 0)) { $('#km').focus(); return toast('Enter the start KM', false); }   // km is mandatory at loading (same as the PDT)
       $('#post').disabled = true;
       try { await rpc('post_loading', { p_salesman:S.lsm, p_date:S.date, p_van:+$('#van').value||null, p_start_km:+$('#km').value||null, p_load_temp:$('#tp').value===''?null:+$('#tp').value, p_lines:ln });
             toast('Loading posted'); await fill(); } finally { $('#post') && ($('#post').disabled = false); }
@@ -494,6 +495,8 @@ async function vReturn(){
     $('#g').querySelectorAll('tr[data-id]').forEach(tr => { calc(tr); tr.oninput = () => calc(tr); });
     $('#post').onclick = async () => {
       const ln = [...$('#g').querySelectorAll('tr[data-id]')].map(tr => Object.fromEntries([['item_id',+tr.dataset.id], ...F.map(f=>[f, num($('.'+f,tr).value)])]));
+      if (!(+$('#km').value > 0)) { $('#km').focus(); return toast('Enter the end KM', false); }   // km is mandatory at unloading (same as the PDT)
+      if (day.start_km != null && +$('#km').value < +day.start_km) { $('#km').focus(); return toast('End KM is less than the start KM (' + day.start_km + ')', false); }
       $('#post').disabled = true;
       try { await rpc('post_return', { p_van_day:id, p_end_km:+$('#km').value||null, p_unload_temp:$('#tp').value===''?null:+$('#tp').value,
               p_carton_small:+$('#cs').value||0, p_carton_big:+$('#cb').value||0, p_lines:ln }); toast('Return posted'); await fill(id); }
@@ -1626,7 +1629,7 @@ async function vCustOv(){ const __t = S.nav; loading();
   const sms = [...new Set(P.map(saleName))].join(', '), as = (await getAsg()).find(a => a.customer_id === c.id);
   const k = [DX.ck('NET SALES', DX.fk(net), '<div class="kd mu">' + esc(DX.lab()) + '</div>', `${DX.fk(tot)} billed`, null), DX.ck('GROSS PROFIT', DX.fk(pr), '<div class="kd mu">margin ' + (net ? pr / net * 100 : 0).toFixed(1) + '%</div>', '', null),
     DX.ck('RETURNS', rp.toFixed(1) + '<small>%</small>', `<div class="kd" style="color:${rp >= 4.5 ? '#b4412f' : '#1b8a4a'}">${rp >= 4.5 ? 'above' : 'within'} 4.5%</div>`, `${money(tot - net)} AED`, null),
-    DX.ck('LAST BILLED', last ? fmtD(last).slice(0, 6) : '—', `<div class="kd" style="color:${!last || (Date.parse(today()) - Date.parse(last)) / 864e5 > 14 ? '#b4412f' : '#1b8a4a'}">${last ? Math.round((Date.parse(today()) - Date.parse(last)) / 864e5) + ' days ago' : 'not in 90 days'}</div>`, `${vis.length} visits in 90 days`, null),
+    DX.ck('LAST BILLED', last ? fmtD(last).slice(0, 6) : '—', `<div class="kd" style="color:${!last || (Date.parse(today()) - Date.parse(last)) / 864e5 > 14 ? '#b4412f' : '#1b8a4a'}">${last ? Math.round((Date.parse(today()) - Date.parse(last)) / 864e5) + (Math.round((Date.parse(today()) - Date.parse(last)) / 864e5) === 1 ? ' day ago' : ' days ago') : 'not in 90 days'}</div>`, `${vis.length} visits in 90 days`, null),
     DX.ck('VISIT EVERY', avgGap ? avgGap.toFixed(1) + '<small> days</small>' : '—', '<div class="kd mu">average gap</div>', 'last 90 days', null),
     DX.ck('SALESMAN', esc(as ? smNm(as.salesman_id) : '—'), '<div class="kd mu">assigned</div>', sms ? 'billed by ' + esc(sms) : '', null)].join('');
   $('#v').innerHTML = `<div class="ceo"><div class="ctop"><div><div class="eyebrow">CUSTOMER · OVERVIEW</div><h1>${esc(c.name)}</h1><div class="asof">${esc(c.itrade_code)} · ${esc(c.area || '')} · ${esc(c.payment_type || '')}${c.visit_exclude ? ' · left out of the visit list' : ''}</div></div>
