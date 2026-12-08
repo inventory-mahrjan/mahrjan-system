@@ -21,6 +21,7 @@
  *   07:45            ALERTS     a report that should have gone did not
  *   09:00 / 21:00    STOCK_COUNT a WEEKLY stock count batch that was posted → its count report (once per batch)
  *   02:30            BACKUP     every table saved as one .zip in Google Drive folder "Mahrjan Backup" (kept 30 days)
+ *   every 5 min      SEND REPORT what the admin asked for in the portal (Admin → Email reports → Send report)
  * Each report is sent once per day/period (email_log). A failed send is retried on the next timer.
  * ===================================================================== */
 var SB_URL = 'https://xhndwjkqfqmmpfcglqzu.supabase.co';
@@ -52,7 +53,8 @@ function rest_(table, q, cols) { var out = [], i = 0;
     if (r.getResponseCode() >= 300) { var r2 = UrlFetchApp.fetch(SB_URL + '/rest/v1/' + table + '?select=' + encodeURIComponent(cols || '*') + (q ? '&' + q : '') + '&limit=1000&offset=' + i, { muteHttpExceptions: true, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + token_() } });
       if (r2.getResponseCode() >= 300) throw new Error(table + ': ' + r2.getContentText().slice(0, 200)); r = r2; }
     var d = JSON.parse(r.getContentText()); out = out.concat(d); if (d.length < 1000) return out; i += 1000; } }
-function log_(rep, period, to, status, note) { try { rpc_('mail_log', { p_report: rep, p_period: period, p_recipient: to || null, p_status: status, p_note: note || null }); } catch (e) { Logger.log('log failed: ' + e.message); } }
+var NOTE_ = null;   // set while sending a request from Admin → Email reports → Send report
+function log_(rep, period, to, status, note) { try { rpc_('mail_log', { p_report: rep, p_period: period, p_recipient: to || null, p_status: status, p_note: note || NOTE_ || null }); } catch (e) { Logger.log('log failed: ' + e.message); } }
 
 // ---------- dates ----------
 function day_(msBack) { return Utilities.formatDate(new Date(Date.now() - (msBack || 0)), TZ, 'yyyy-MM-dd'); }
@@ -266,10 +268,10 @@ function vankmHtml_(D, units, per) {
   }).join('');
   return { html: doc_(head_('VAN KM', '', 'Date: ' + per) + out, false), T: T };
 }
-function sendReport(rep, from, to, force) {
+function sendReport(rep, from, to, force, only) {   // only = { name, email }: send to that one person (Send report in the portal)
   to = to || from; var period = from === to ? from : from + '..' + to;
   if (!force && rpc_('mail_sent', { p_report: rep, p_period: period })) { Logger.log(rep + ' ' + period + ': already sent'); return 'done'; }
-  var rc = rpc_('mail_recipients', { p_report: rep }) || [];
+  var rc = only ? [only] : rpc_('mail_recipients', { p_report: rep }) || [];
   if (!rc.length) { Logger.log(rep + ': nobody ticked in Admin → Email reports'); log_(rep, period, null, 'SKIPPED', 'no recipients'); return 'none'; }
   var LAY = { DAMAGE: damageHtml_, GRV: grvHtml_, SALES_QTY: qtyGridHtml_, VISIT: visitHtml_, DAILY_SE: seHtml_, VAN_KM: vankmHtml_ };
   if (LAY[rep]) return sendLayout_(rep, from, period, rc, force, LAY[rep]);
@@ -348,14 +350,15 @@ function jobMorningCheck() {   // 07:45: anything that should have gone and did 
       htmlBody: '<div style="font-family:Arial,sans-serif;font-size:13px">Not sent (or no recipients ticked):<br>• ' + out.map(esc_).join('<br>• ') + '<br><br>To send now: Mahrjan Mailer → run sendNow.</div>' }); });
 }
 // ---------- weekly stock count: emailed once when a WEEKLY batch is posted ----------
-function jobStockCount() {
+function jobStockCount() { stockCount_(); }
+function stockCount_(only, onDate) {   // only + onDate: Send report in the portal (weekly counts of that date, to that one person)
   var since = new Date(Date.now() - 8 * 864e5).toISOString();
-  var B = rest_('sc_batches', 'status=eq.POSTED&count_type=eq.WEEKLY&posted_at=gte.' + since), done = 0;
+  var B = rest_('sc_batches', 'status=eq.POSTED&count_type=eq.WEEKLY&' + (onDate ? 'count_date=eq.' + onDate : 'posted_at=gte.' + since)), done = 0;
   if (!B.length) return;
   var br = {}; rest_('branches', '', 'id,name').forEach(function (b) { br[b.id] = b.name; });
   var it = {}; rest_('items', '', 'id,name,short_name,itrade_code,unit_cost,display_order').forEach(function (x) { it[x.id] = x; });
   B.forEach(function (b) { try {
-    if (rpc_('mail_sent', { p_report: 'STOCK_COUNT', p_period: b.batch_no })) return;
+    if (!only && rpc_('mail_sent', { p_report: 'STOCK_COUNT', p_period: b.batch_no })) return;
     var L = rest_('sc_lines', 'batch_id=eq.' + b.id), Sy = {}; try { rest_('sc_system', 'batch_id=eq.' + b.id).forEach(function (x) { Sy[x.item_id] = Number(x.qty); }); } catch (e) {}
     var CAT = { RAW: 'Raw egg', FG: 'Finished goods', TRAY: 'Plain tray', LTRAY: 'Labelled tray', LABEL: 'Label roll' }, by = {};
     L.forEach(function (l) { var k = l.item_id + '|' + l.category, o = by[k] = by[k] || { id: l.item_id, cat: l.category, fresh: 0, other: 0, dmg: 0, tot: 0 }, q = Number(l.total_qty) || 0;
@@ -369,7 +372,7 @@ function jobStockCount() {
       sections: [{ heading: 'Batch ' + b.batch_no + ' · counted ' + b.count_date + ' · ' + L.length + ' entries', num_from: 2,
         columns: ['Category', 'Item', 'Fresh', 'Repacked / Cleaned', 'Damage', 'Counted'].concat(hasSys ? ['iTrade', 'Difference', 'Difference AED'] : []), rows: rows,
         total: hasSys ? ['Total', '', '', '', '', '', '', '', Math.round(val * 100) / 100] : null }] }] };
-    var rc = (rpc_('mail_recipients', { p_report: 'STOCK_COUNT' }) || []).filter(function (x) { return !x.branch_id || String(x.branch_id) === String(b.branch_id); });
+    var rc = only ? [only] : (rpc_('mail_recipients', { p_report: 'STOCK_COUNT' }) || []).filter(function (x) { return !x.branch_id || String(x.branch_id) === String(b.branch_id); });
     if (!rc.length) { Logger.log('STOCK_COUNT ' + b.batch_no + ': nobody ticked'); return; }
     var title = TITLES.STOCK_COUNT, per = nice_(b.count_date), html = html_(D, D.units, title, per), pdf = Utilities.newBlob(html, 'text/html', 'r.html').getAs('application/pdf').setName('STOCK COUNT_' + b.batch_no + '.pdf');
     var sum = rows.length + ' items' + (hasSys ? ' · short ' + fmt_(sh) + ' · excess ' + fmt_(ex) + ' · AED ' + (Math.round(val * 100) / 100).toFixed(2) : '');
@@ -377,7 +380,24 @@ function jobStockCount() {
         htmlBody: '<div style="font-family:Arial,sans-serif;font-size:13px">Dear ' + esc_(x.name) + ',<br><br>Please find attached the weekly stock count <b>' + esc_(b.batch_no) + '</b> (' + esc_(br[b.branch_id] || '') + ', ' + esc_(per) + ').<br>' + esc_(sum) + '.<br><br>Mahrjan Sales Portal</div>', attachments: [pdf] });
         log_('STOCK_COUNT', b.batch_no, x.email, 'SENT'); done++; } catch (e) { log_('STOCK_COUNT', b.batch_no, x.email, 'FAILED', e.message); } });
   } catch (e) { Logger.log('stock count ' + b.batch_no + ': ' + e.message); log_('STOCK_COUNT', b.batch_no, null, 'FAILED', e.message); } });
-  Logger.log('stock count emails sent: ' + done);
+  Logger.log('stock count emails sent: ' + done); return done;
+}
+// ---------- Send report (portal → Admin → Email reports): every 5 minutes, send what the admin asked for ----------
+function jobResend() {
+  var R = rpc_('mail_resend_take', {}) || [];
+  R.forEach(function (q) {
+    var d = String(q.on_date).slice(0, 10), who = { name: q.name || 'Sir/Madam', email: q.email, branch_id: null }, bad = [];
+    var w = new Date(d + 'T00:00:00Z'), dow = w.getUTCDay(), f = function (n) { return new Date(w.getTime() + n * 864e5).toISOString().slice(0, 10); };
+    NOTE_ = 'Send report';
+    (q.reports || []).forEach(function (r) { try {
+        if (r === 'STOCK_COUNT') { if (!stockCount_(who, d)) bad.push(TITLES[r] + ': no weekly count on ' + nice_(d)); }
+        else if (['VARIANCE', 'FOC', 'EXPIRY'].indexOf(r) >= 0) sendReport(r, f(-dow), f(6 - dow), true, who);   // Sunday – Saturday week of the date
+        else if (r === 'QTY_MTD') sendReport(r, d.slice(0, 8) + '01', d, true, who);
+        else if (sendReport(r, d, d, true, who) === 'none') bad.push(TITLES[r] + ': nothing to send for ' + nice_(d));
+      } catch (e) { bad.push(TITLES[r] + ': ' + e.message); } });
+    NOTE_ = null;
+    rpc_('mail_resend_done', { p_id: q.id, p_status: bad.length === (q.reports || []).length ? 'FAILED' : 'SENT', p_note: bad.join('; ') || null });
+  });
 }
 
 // ---------- daily backup to Google Drive (the free database plan has no backups) ----------
@@ -399,11 +419,12 @@ function jobBackup() {
 }
 
 function setup() {
-  var H = ['jobVanLoad', 'jobSameDay', 'jobNight', 'jobMorningCheck', 'jobStockCount', 'jobBackup'];
+  var H = ['jobVanLoad', 'jobSameDay', 'jobNight', 'jobMorningCheck', 'jobStockCount', 'jobBackup', 'jobResend'];
   ScriptApp.getProjectTriggers().forEach(function (t) { if (H.indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t); });
   var at = function (fn, h, m) { ScriptApp.newTrigger(fn).timeBased().atHour(h).nearMinute(m).everyDays(1).inTimezone(TZ).create(); };
   [[6, 30], [7, 0], [7, 30], [8, 0], [8, 30], [9, 0]].forEach(function (x) { at('jobVanLoad', x[0], x[1]); }); at('jobNight', 3, 5); at('jobMorningCheck', 7, 45); at('jobStockCount', 9, 0); at('jobStockCount', 21, 0); at('jobBackup', 2, 30);
   [[20, 30], [21, 0], [21, 30], [22, 0], [23, 0], [0, 0], [1, 0]].forEach(function (x) { at('jobSameDay', x[0], x[1]); });
+  ScriptApp.newTrigger('jobResend').timeBased().everyMinutes(5).create();
   Logger.log('Timers created. Run testAll to check.');
 }
 // ---------- manual ----------
