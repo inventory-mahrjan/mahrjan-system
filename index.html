@@ -900,7 +900,19 @@ async function vStockBatch(id){ const __t = S.nav;
         ${['qty_big','qty_tray','qty_small'].map(k => `<td>${edit?`<input type="number" min="0" data-k="${k}" value="${+l[k]||''}" style="width:64px">`:(+l[k]||'')}</td>`).join('')}
         <td data-tot>${+num(l.total_qty).toFixed(2)}</td><td>${edit?`<input type="date" data-k="exp_date" value="${l.exp_date||''}">`:(l.exp_date||'')}</td><td>${edit?`<input data-k="country" value="${esc(l.country||'')}" style="width:90px">`:esc(l.country||'')}</td>
         <td>${l.scanned_at?new Date(l.scanned_at).toLocaleTimeString('en-GB',{timeZone:'Asia/Dubai',hour:'2-digit',minute:'2-digit'}):''}</td>${edit?`<td><button data-del="${l.id}">✕</button></td>`:''}</tr>`; }).join('') || '<tr><td colspan="13" class="muted">No entries yet.</td></tr>'}</table></div>
-      ${edit && L.length ? '<div class="row" style="justify-content:flex-end"><button class="p" id="sl">Save changes</button></div>' : ''}</div>`;
+      ${edit ? `<div class="card" style="margin:12px 0 0;padding:10px 12px;background:#f6faf7"><b>Add a missed item</b>
+        <div class="row" id="adl" style="margin:8px 0 0;align-items:flex-end;flex-wrap:wrap;gap:8px">
+          <label>Category<select data-a="category">${(b.categories || []).map(c => `<option value="${c}">${SC_CAT[c]}</option>`).join('')}</select></label>
+          <label style="min-width:240px">Item<select data-a="item_id"></select></label>
+          <label>Shelf<input data-a="shelf" style="width:70px"></label>
+          <label data-ty>Type<select data-a="stock_type">${Object.entries(SC_TYPE).map(([k,v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+          <label><span data-bl>Big</span><input type="number" min="0" data-a="qty_big" style="width:64px"></label>
+          <label data-tr>Tray<input type="number" min="0" data-a="qty_tray" style="width:64px"></label>
+          <label><span data-sl>Small</span><input type="number" min="0" data-a="qty_small" style="width:64px"></label>
+          <label data-ex>Expiry<input type="date" data-a="exp_date"></label>
+          <label data-ex>Country<input data-a="country" style="width:90px"></label>
+          <button id="adb">Add</button></div></div>
+        <div class="row" style="justify-content:flex-end"><button class="p" id="sl">Save changes</button></div>` : ''}</div>`;
     xl = [['Entries', [{k:'entry_no',l:'#'},{k:'shelf',l:'Shelf'},{l:'Category',f:l=>SC_CAT[l.category]},{l:'Type',f:l=>SC_TYPE[l.stock_type]||''},{l:'Item',f:l=>item(l.item_id).name},{k:'qty_big',l:'Big'},{k:'qty_tray',l:'Tray'},{k:'qty_small',l:'Small'},{k:'total_qty',l:'Total'},{k:'unit',l:'Unit'},{k:'exp_date',l:'Expiry'},{k:'country',l:'Country'},{k:'scanned_barcode',l:'Scanned barcode'}], L]];
   } else if (S.sctab === 'shelf') {
     const sh = shelves.map(x => ({ shelf:x, n:L.filter(l => l.shelf === x).length, items:[...new Set(L.filter(l => l.shelf === x).map(l => item(l.item_id).short_name || item(l.item_id).name))].join(', ') }));
@@ -957,12 +969,43 @@ async function vStockBatch(id){ const __t = S.nav;
   $('#db') && ($('#db').onclick = async () => { if (!confirm('Delete batch ' + b.batch_no + (posted ? ' (POSTED)' : '') + ' for good? Its counted entries and iTrade figures are deleted too. This cannot be undone.')) return; try { await rpc('sc_delete_batch', { p_id:id }); toast('Batch deleted'); vStock(); } catch (e) { toast(e.message || String(e)); } });
   $('#rc') && ($('#rc').onclick = () => scBatchDialog(null, { id, batch_no:b.batch_no, branch_id:b.branch_id, categories:b.categories, items:flagged.map(r => r.id) }));
   $('#v').querySelectorAll('[data-del]').forEach(x => x.onclick = () => { x.closest('tr').remove(); });
+  // add a missed item: the line joins the table as "new" and is saved with Save changes
+  if ($('#adl')) {
+    const A = k => $('#adl').querySelector(`[data-a="${k}"]`), catItems = c => S.items.filter(it => it.active !== false && catOf(it).includes(c)).sort((x, y) => (x.display_order || 0) - (y.display_order || 0) || (x.name || '').localeCompare(y.name || ''));
+    const syncA = () => { const c = A('category').value, rf = c === 'RAW' || c === 'FG';
+      A('item_id').innerHTML = '<option value="">Select item</option>' + catItems(c).map(it => `<option value="${it.id}">${esc(it.short_name || it.name)}</option>`).join('');
+      $('#adl').querySelector('[data-ty]').style.display = rf ? '' : 'none'; $('#adl').querySelectorAll('[data-ex]').forEach(x => x.style.display = rf ? '' : 'none');
+      $('#adl').querySelector('[data-tr]').style.display = c === 'RAW' ? '' : 'none';
+      $('#adl').querySelector('[data-bl]').textContent = c === 'RAW' ? 'Carton' : 'Box'; $('#adl').querySelector('[data-sl]').textContent = c === 'FG' ? 'Packs' : 'Pcs'; };
+    A('category').onchange = syncA; syncA();
+    $('#adb').onclick = () => {
+      const c = A('category').value, id = +A('item_id').value, it = item(id), rf = c === 'RAW' || c === 'FG';
+      if (!id) return toast('Select the item', false);
+      if (!(num(A('qty_big').value) + num(A('qty_tray').value) + num(A('qty_small').value) > 0)) return toast('Enter the qty', false);
+      const nn = $('#ent').querySelectorAll('tr[data-new]').length + 1, tbl = $('#ent'), empty = tbl.querySelector('td[colspan]'); if (empty) empty.closest('tr').remove();
+      const tr = document.createElement('tr'); tr.dataset.new = JSON.stringify({ category:c, item_id:id }); tr.style.background = '#fff8e6';
+      tr.innerHTML = `<td><b>new</b></td><td><input data-k="shelf" value="${esc(A('shelf').value.trim().toUpperCase())}" style="width:70px"></td><td>${SC_CAT[c]}</td>
+        <td>${rf ? `<select data-k="stock_type">${Object.entries(SC_TYPE).map(([k,v]) => `<option value="${k}"${A('stock_type').value === k ? ' selected' : ''}>${v}</option>`).join('')}</select>` : ''}</td>
+        <td class="l">${esc(it.short_name || it.name)}</td>
+        ${['qty_big','qty_tray','qty_small'].map(k => `<td><input type="number" min="0" data-k="${k}" value="${num(A(k).value) || ''}" style="width:64px"></td>`).join('')}
+        <td data-tot></td><td><input type="date" data-k="exp_date" value="${rf ? A('exp_date').value : ''}"></td><td><input data-k="country" value="${rf ? esc(A('country').value.trim()) : ''}" style="width:90px"></td><td></td><td><button data-delnew>✕</button></td>`;
+      tr.querySelector('[data-delnew]').onclick = () => tr.remove(); tbl.appendChild(tr);
+      ['qty_big','qty_tray','qty_small','shelf','exp_date','country'].forEach(k => A(k).value = ''); A('item_id').value = '';
+      toast((it.short_name || it.name) + ' added — press Save changes'); };
+  }
   $('#sl') && ($('#sl').onclick = async () => {
+    const mx = L.reduce((m, l) => Math.max(m, l.entry_no || 0), 0);
+    const added = [...$('#ent').querySelectorAll('tr[data-new]')].map((tr, i) => { const n = JSON.parse(tr.dataset.new), it = item(n.item_id), v = k => tr.querySelector(`[data-k="${k}"]`).value;
+      const qb = num(v('qty_big')), qt = num(v('qty_tray')), qs = num(v('qty_small')), k = big(it), stv = tr.querySelector('[data-k="stock_type"]');
+      const total = n.category === 'RAW' ? qb * (it.pcs_per_carton||0) + qt * (it.pcs_per_tray||0) + qs : qb * (k||0) + qs;
+      return { entry_no: mx + i + 1, shelf: v('shelf'), category: n.category, stock_type: stv ? stv.value : null, scanned_barcode: null, item_id: n.item_id, qty_big: qb, qty_tray: qt, qty_small: qs,
+               total_qty: k || n.category === 'RAW' ? total : (qb || qs), unit: n.category === 'FG' ? 'PACKS' : 'PCS', exp_date: v('exp_date'), country: v('country'), pair_key: null, zero_confirmed: false, scanned_at: null }; });
     const keep = [...$('#ent').querySelectorAll('tr[data-l]')].map(tr => { const l = L.find(z => z.id === +tr.dataset.l), it = item(l.item_id), v = k => tr.querySelector(`[data-k="${k}"]`).value;
       const qb = num(v('qty_big')), qt = num(v('qty_tray')), qs = num(v('qty_small')), k = big(it);
       const total = l.category === 'RAW' ? qb * (it.pcs_per_carton||0) + qt * (it.pcs_per_tray||0) + qs : qb * (k||0) + qs;
       const stv = tr.querySelector('[data-k="stock_type"]'); return { ...l, stock_type: stv ? stv.value : l.stock_type, shelf:v('shelf'), qty_big:qb, qty_tray:qt, qty_small:qs, total_qty: k || l.category === 'RAW' ? total : (qb || qs), exp_date:v('exp_date'), country:v('country') }; });
-    if (!confirm(`Save ${keep.length} line${keep.length===1?'':'s'}${keep.length < L.length ? ' (' + (L.length - keep.length) + ' removed)' : ''}?`)) return;
+    keep.push(...added);
+    if (!confirm(`Save ${keep.length} line${keep.length===1?'':'s'}${keep.length - added.length < L.length ? ' (' + (L.length - keep.length + added.length) + ' removed)' : ''}${added.length ? ' (' + added.length + ' added)' : ''}?`)) return;
     try { await rpc('sc_upload', { p_id:id, p_lines:keep, p_post:false }); toast('Count saved'); vStockBatch(id); } catch (e) { toast(e.message, false); } });
   $('#sf') && ($('#sf').onchange = async e => {
     const file = e.target.files[0]; if (!file) return;
