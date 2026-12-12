@@ -338,17 +338,24 @@ function ctnHtml_(D, units, per) {
       out.push(line('SUB TOTAL - ' + u, st.a, st.b, st.tot, st.ht ? st.t : null, 'sub'));
       g.a += st.a; g.b += st.b; g.tot += st.tot; if (st.ht) { g.t += st.t; g.ht = true; } });
     out.push(line('GRAND TOTAL', g.a, g.b, g.tot, g.ht ? g.t : null, 'grand')); return out; };
+  // achieved %: bar coloured by the month's pace (green on pace, amber slightly behind, red behind) with a tick at the pace and the % shown
+  var tone = function (p) { return p >= pace ? '#10783B' : p >= pace * 0.85 ? '#C98A04' : '#C0392B'; };
+  var pbar = function (p) { if (p == null) return ''; var c = tone(p);
+    return '<table style="border-collapse:collapse;margin:0 0 0 auto"><tr><td style="padding:0;border:0"><div style="position:relative;width:90px;height:9px;background:#e8eee9;border-radius:5px">'
+      + '<div style="width:' + Math.min(p, 100).toFixed(1) + '%;height:9px;background:' + c + ';border-radius:5px"></div>'
+      + '<div style="position:absolute;left:' + Math.min(pace, 100).toFixed(1) + '%;top:-3px;width:2px;height:15px;background:#1b2b22;opacity:.55"></div></div></td>'
+      + '<td style="padding:0 0 0 8px;border:0;font-weight:700;color:' + c + ';white-space:nowrap">' + p.toFixed(1) + '%</td></tr></table>'; };
   var tbl = function (kind, first) { var rows = page(kind), h = kind === 'n' ? ['Net Sales', 'Raw Egg', 'Total Normal'] : ['Day Fresh', 'Fatia / Mattana', 'Total Promotional'];
     return '<div' + (first ? '' : ' class="pg"') + '>' + head_('SALESMAN SALES SUMMARY - ' + (kind === 'n' ? 'NORMAL' : 'PROMOTIONAL') + ' EGGS (IN CARTONS)', units.length > 1 ? 'AL QUOZ & AJMAN' : units[0] + ' UNIT',
         'Period: ' + per + ' | Current rate = achieved ÷ ' + days + ' days | Required rate = balance ÷ ' + left + ' remaining days')
       + '<table class="t"><tr><th rowspan="2" class="l">SALESMAN</th><th colspan="3">SALES (CTN)</th><th colspan="5">' + (kind === 'n' ? monL.toUpperCase() : 'DAY FRESH') + ' TARGET</th><th colspan="2">DAILY RATE (CTN)</th></tr>'
-      + '<tr>' + h.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '<th>Target</th><th>Achieved</th><th>Achieved %</th><th>Balance</th><th>Pace ' + pace.toFixed(1) + '%</th><th>Current</th><th>Required</th></tr>'
+      + '<tr>' + h.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '<th>Target</th><th>Achieved</th><th>Achieved %</th><th>Balance</th><th>vs pace ' + pace.toFixed(1) + '%</th><th>Current</th><th>Required</th></tr>'
       + rows.map(function (r) {
         if (r.head) return '<tr class="band"><td colspan="11">' + esc_(r.head) + '</td></tr>';
         var behind = r.pct != null && r.pct < pace;
         return '<tr' + (r.cls ? ' class="' + r.cls + '"' : '') + '><td class="l' + (r.cls ? '' : ' b') + '">' + esc_(r.nm) + '</td><td>' + dash(r.a) + '</td><td>' + dash(r.b) + '</td><td class="b">' + f2(r.tot) + '</td>'
-          + '<td>' + (r.t == null ? '-' : f0(r.t)) + '</td><td>' + f2(r.ach) + '</td><td class="b' + (behind ? ' r' : '') + '">' + (r.pct == null ? '' : r.pct.toFixed(1) + '%') + '</td>'
-          + '<td>' + (r.bal == null ? '' : f2(r.bal)) + '</td><td>' + (r.pct == null ? '' : behind ? 'Behind' : 'On pace') + '</td><td>' + f2(r.cur) + '</td><td class="' + (r.req != null && r.req > r.cur ? 'r b' : '') + '">' + (r.req == null ? '' : f2(r.req)) + '</td></tr>'; }).join('')
+          + '<td>' + (r.t == null ? '-' : f0(r.t)) + '</td><td>' + f2(r.ach) + '</td><td>' + pbar(r.pct) + '</td>'
+          + '<td>' + (r.bal == null ? '' : f2(r.bal)) + '</td><td class="b"' + (r.pct == null ? '' : ' style="color:' + tone(r.pct) + '"') + '>' + (r.pct == null ? '' : (r.pct - pace >= 0 ? '+' : '') + (r.pct - pace).toFixed(1) + '%') + '</td><td>' + f2(r.cur) + '</td><td class="' + (r.req != null && r.req > r.cur ? 'r b' : '') + '">' + (r.req == null ? '' : f2(r.req)) + '</td></tr>'; }).join('')
       + '</table></div>'; };
   var gn = page('n').filter(function (r) { return r.cls === 'grand'; })[0], gp = page('p').filter(function (r) { return r.cls === 'grand'; })[0];
   var sum = 'Normal ' + f2(gn.tot) + ' ctn' + (gn.pct == null ? '' : ' (' + gn.pct.toFixed(1) + '%)') + ' · Promotional ' + f2(gp.tot) + ' ctn' + (gp.pct == null ? '' : ' (' + gp.pct.toFixed(1) + '%)');
