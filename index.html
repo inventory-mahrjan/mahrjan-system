@@ -829,9 +829,10 @@ async function vStockBatch(id){ const __t = S.nav;
   const [b0, it0] = await Promise.all([q(sb.from('sc_batches').select('*').eq('id', id)), q(sb.from('items').select('*'))]);   // fresh item sizes every time (box / carton sizes can change during the day)
   S.items = it0; const b = b0[0];
   if (!b) { S.scb = null; return vStock(); }
-  const [L, SY, prevA] = await Promise.all([q(sb.from('sc_lines').select('*').eq('batch_id', id).order('entry_no')),
+  const [L, SY, prevA, SC] = await Promise.all([q(sb.from('sc_lines').select('*').eq('batch_id', id).order('entry_no')),
     has('ADMIN','ACCOUNTANT','VIEWER') ? q(sb.from('sc_system').select('*').eq('batch_id', id)) : [],
-    q(sb.from('sc_batches').select('*').eq('branch_id', b.branch_id).eq('status','POSTED').lt('count_date', b.count_date).order('count_date', { ascending:false }).limit(10))]);
+    q(sb.from('sc_batches').select('*').eq('branch_id', b.branch_id).eq('status','POSTED').lt('count_date', b.count_date).order('count_date', { ascending:false }).limit(10)),
+    has('ADMIN','ACCOUNTANT','VIEWER') ? sb.from('sc_system_cost').select('*').eq('batch_id', id).then(r => r.data || []) : []]);
   const prev = prevA.find(p => !p.parent_id && p.categories.some(c => b.categories.includes(c)));
   const PL = prev ? await q(sb.from('sc_lines').select('*').eq('batch_id', prev.id)) : [];
   const nm = sid => S.staff.find(s => s.id === sid)?.name || '';
@@ -864,7 +865,7 @@ async function vStockBatch(id){ const __t = S.nav;
   const oos = S.items.filter(it => it.active !== false && catOf(it).some(c => (b.categories || []).includes(c)) && (!b.recount_items || b.recount_items.includes(it.id)) && !(by[it.id] && num(by[it.id].tot)))
     .sort((x, y) => (x.display_order ?? 9999) - (y.display_order ?? 9999) || (x.name||'').localeCompare(y.name||''))
     .map(it => ({ it, cat: it.item_type === 'RAW_EGG' ? 'Raw egg' : it.item_type === 'FG' ? 'Finished goods' : it.material_kind === 'LABEL' ? 'Label roll' : 'Tray', sys: sys[it.id] }));
-  const tabs = [['sum','Summary'],['ent','Entries'],['shelf','Shelves'],['exp','Expiry & country'],['oos','Out of stock'],['use','Tray & label usage']];
+  const tabs = [['sum','Summary'],['cmp','Comparison'],['ent','Entries'],['shelf','Shelves'],['exp','Expiry & country'],['oos','Out of stock'],['use','Tray & label usage']];
   const dtm = v => v ? new Date(v).toLocaleString('en-GB',{timeZone:'Asia/Dubai',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
   const PH = `<div class="printonly"><div style="display:flex;align-items:center;gap:12px;border-bottom:2px solid #1B4332;padding-bottom:6px"><img src="${LOGO}" style="height:38px">
       <div><div style="font-weight:800;font-size:15px">MAHRJAN GENERAL TRADING LLC – ${esc(String(co).toUpperCase())}</div><div style="font-weight:700;font-size:12.5px;letter-spacing:.04em">STOCK COUNT REPORT — ${esc((tabs.find(t => t[0] === S.sctab) || [,''])[1].toUpperCase())}</div></div></div>
@@ -891,6 +892,28 @@ async function vStockBatch(id){ const __t = S.nav;
     xl = [['Summary', [{l:'Item',f:r=>r.it.name},{l:'Category',f:catOf},{l:'Fresh',f:r=>z(r.FRESH)},{l:'Repacked/Cleaned',f:r=>z(r.GRV+r.CLEANED)},{l:'Damage',f:r=>z(r.DAMAGE)},{l:'Plain',f:r=>z(r.PLAIN)},{l:'Labelled/roll',f:r=>z(r.LAB)},
       {l:'Total counted',f:r=>+num(r.tot).toFixed(2)},{l:'Counted (ctn / tray / pcs)',f:r=>splitTxt(r.it, r.tot)},{l:'Unit',f:r=>r.it.item_type==='FG'?'pkts':'pcs'},
       ...(hasSys ? [{l:'iTrade',f:r=>r.sys??''},{l:'iTrade (ctn / tray / pcs)',f:r=>r.sys==null?'':splitTxt(r.it, r.sys)},{l:'Difference',f:r=>r.df==null?'':+r.df.toFixed(2)},{l:'Diff %',f:r=>r.sys==null?'':+r.pct.toFixed(1)},{l:'Value AED',f:r=>r.val==null||!r.it.unit_cost?'':r.val,money:1,sum:1},{l:'Flag',f:r=>r.flag?'RECOUNT':''}] : [])], rows]];
+  } else if (S.sctab === 'cmp') {
+    // Comparison: I Trade stock report (as uploaded) vs physical count, by category / subcategory
+    const cost = {}; SC.forEach(x => cost[x.item_id] = num(x.cost));
+    const SUB = it => it.item_type === 'FG' ? 'FINISHED GOODS' : it.item_type === 'RAW_EGG' ? 'RAW EGG' : it.material_kind === 'LABEL' || /STICKER|LABEL|LABLE/i.test(it.name || '') ? 'LABELS & STICKERS' : 'LID AND TRAYS';
+    const SO = ['FINISHED GOODS','RAW EGG','LABELS & STICKERS','LID AND TRAYS'];
+    const cr = Object.values(Object.fromEntries(rows.map(r => [r.id, r]))).filter(r => catOf(r.it).some(c => (b.categories || []).includes(c)) && (num(r.tot) || num(r.sys)))
+      .map(r => { const sub = SUB(r.it), sq = num(r.sys), pq = +num(r.tot).toFixed(2), c = cost[r.id], vq = +(pq - sq).toFixed(2);
+        return { sub, cat: sub === 'FINISHED GOODS' ? 'FINISHED GOODS' : 'RAW MATERIAL', code: r.it.barcode || r.it.itrade_code || '', name: r.it.name, cost: c, sq, pq, vq, vv: c == null ? null : +(vq * c).toFixed(2), it: r.it }; })
+      .sort((x, y) => SO.indexOf(x.sub) - SO.indexOf(y.sub) || (x.it.display_order ?? 9999) - (y.it.display_order ?? 9999) || x.name.localeCompare(y.name));
+    const subs = SO.filter(k => cr.some(r => r.sub === k)), sumv = a => +a.reduce((t, r) => t + (r.vv || 0), 0).toFixed(2), fm = v => v == null ? '' : v.toLocaleString('en-US', { maximumFractionDigits: 2 }), f2 = v => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const xr = [];
+    body = `<div class="card">${!hasSys ? '<p class="muted">Upload the I Trade stock report to compare.</p>' : `${!SC.length ? '<p class="muted noprint">Upload the I Trade stock report again to bring in the Cost column.</p>' : ''}
+      <div class="tw"><table><tr><th>DATE</th><th>BATCH NO</th><th>CATEGORY</th><th>SUBCATEGORY</th><th>Itemcode</th><th class="l">Item Name</th><th>Cost</th><th>SYS QTY</th><th>PHY QTY</th><th>VAR QTY</th><th>VAR VAL</th></tr>
+      ${subs.map(k => { const g = cr.filter(r => r.sub === k);
+        g.forEach(r => xr.push({ d: b.count_date, bn: b.batch_no, cat: r.cat, sub: r.sub, code: r.code, name: r.name, cost: r.cost ?? '', sq: r.sq, pq: r.pq, vq: r.vq, vv: r.vv ?? '' }));
+        xr.push({ name: 'Total ' + k, vq: +g.reduce((t, r) => t + r.vq, 0).toFixed(2), vv: sumv(g) });
+        return g.map(r => `<tr class="${r.vq ? 'warn' : ''}"><td>${b.count_date}</td><td>${esc(b.batch_no)}</td><td>${r.cat}</td><td>${esc(r.sub)}</td><td>${esc(r.code)}</td><td class="l">${esc(r.name)}</td>
+          <td>${r.cost == null ? '' : r.cost}</td><td>${fm(r.sq)}</td><td>${fm(r.pq)}</td><td class="${r.vq < 0 ? 'bad' : ''}">${fm(r.vq)}</td><td class="${r.vv < 0 ? 'bad' : ''}">${r.vv == null ? '' : f2(r.vv)}</td></tr>`).join('')
+          + `<tr class="tot"><td class="l" colspan="9">Total ${esc(k)}</td><td>${fm(+g.reduce((t, r) => t + r.vq, 0).toFixed(2))}</td><td>${f2(sumv(g))}</td></tr>`; }).join('') || '<tr><td colspan="11" class="muted">Nothing to compare.</td></tr>'}
+      <tr class="tot"><td class="l" colspan="10">Grand total VAR VAL</td><td>${f2(sumv(cr))}</td></tr></table></div>`}</div>`;
+    if (hasSys) xr.push({ name: 'Grand total', vv: sumv(cr) });
+    xl = [['Comparison', [{k:'d',l:'DATE'},{k:'bn',l:'BATCH NO'},{k:'cat',l:'CATEGORY'},{k:'sub',l:'SUBCATEGORY'},{k:'code',l:'Itemcode'},{k:'name',l:'Item Name'},{k:'cost',l:'Cost'},{k:'sq',l:'SYS QTY'},{k:'pq',l:'PHY QTY'},{k:'vq',l:'VAR QTY'},{k:'vv',l:'VAR VAL',money:1}], xr]];
   } else if (S.sctab === 'ent') {
     const edit = office;
     body = `<div class="card"><p class="muted">${edit ? (posted ? 'Posted count — you can still correct a line or add one; every change is recorded.' : 'Lines saved from the app so far. You can correct them here.') : ''}</p>
@@ -1015,11 +1038,11 @@ async function vStockBatch(id){ const __t = S.nav;
     if (hi < 0) return toast('Could not find the item code and quantity columns', false);
     const H = grid[hi].map(x => String(x).trim()), ci = H.findIndex(x => /code/i.test(x)),
           qi = H.findIndex(x => /closing|balance/i.test(x)) >= 0 ? H.findIndex(x => /closing|balance/i.test(x)) : H.findIndex(x => /qty|quantity|stock/i.test(x)),
-          ui = H.findIndex(x => /^(unit|uom)/i.test(x));
+          ui = H.findIndex(x => /^(unit|uom)/i.test(x)), cti = H.findIndex(x => /^cost$/i.test(x));
     const unknown = [], rows2 = grid.slice(hi + 1).filter(r => String(r[ci]).trim() && r[qi] !== '').map(r => {
       const code = String(r[ci]).trim(), it = S.items.find(i => i.itrade_code === code || i.barcode === code); if (!it) { unknown.push(code); return null; }
       const u = ui >= 0 ? String(r[ui]).toUpperCase() : '', m = /TRAY/.test(u) ? (it.pcs_per_tray || 30) : /CTN|CARTON|BOX/.test(u) ? (big(it) || 1) : 1;
-      return { item_id: it.id, qty: num(r[qi]) * m }; }).filter(Boolean);
+      return { item_id: it.id, qty: num(r[qi]) * m, ...(cti >= 0 && String(r[cti]).trim() !== '' ? { cost: num(r[cti]) / m } : {}) }; }).filter(Boolean);
     try { const n = await rpc('sc_set_system', { p_id:id, p_rows:rows2 }); toast(`iTrade stock loaded · ${n} items` + (unknown.length ? ' · not in item master: ' + unknown.slice(0,8).join(', ') : ''), !unknown.length); vStockBatch(id); }
     catch (er) { toast(er.message, false); }
   });
