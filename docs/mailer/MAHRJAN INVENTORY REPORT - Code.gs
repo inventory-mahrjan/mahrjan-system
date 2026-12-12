@@ -6,7 +6,7 @@ var LOGO_ = 'https://inventory-mahrjan.github.io/mahrjan-system/mahrjan-logo.jpe
 var GREEN_ = '#10783B', LIGHT_ = '#E6F2EA';
 
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Mahrjan').addItem('Send report', 'sendReport').addToUi();
+  SpreadsheetApp.getUi().createMenu('Mahrjan').addItem('Send report', 'sendReport').addItem('Format MAILER tab', 'setupMailer').addToUi();
   dropdown_();
 }
 
@@ -17,9 +17,53 @@ function dropdown_() {
   sh.getRange('C2').setDataValidation(rule);
 }
 
+// MAILER tab layout (run once from the editor, or Mahrjan › Format MAILER tab). Keeps the cells: C1 date, C2 email, D2 SEND, list from row 4.
+function setupMailer() {
+  var sh = SpreadsheetApp.getActive().getSheetByName('MAILER'), bd = '#cfe0d4';
+  var last = Math.max(sh.getLastRow(), 12);
+  sh.setHiddenGridlines(true);
+  sh.getRange(1, 1, last, 5).setFontFamily('Arial').setFontSize(11).setVerticalAlignment('middle');
+  sh.setColumnWidth(1, 150); sh.setColumnWidth(2, 190); sh.setColumnWidth(3, 300); sh.setColumnWidth(4, 130); sh.setColumnWidth(5, 380);
+  sh.setRowHeights(1, 2, 38); sh.setRowHeight(3, 30); sh.setRowHeights(4, last - 3, 26);
+  // logo
+  var lg = sh.getRange('A1:A2'); if (!lg.isPartOfMerge()) lg.merge();
+  sh.getRange('A1').setFormula('=IMAGE("' + LOGO_ + '",1)').setHorizontalAlignment('center');
+  // labels and inputs
+  sh.getRange('B1:B2').setFontWeight('bold').setFontColor(GREEN_).setBackground(LIGHT_).setHorizontalAlignment('left')
+    .setBorder(true, true, true, true, true, false, bd, SpreadsheetApp.BorderStyle.SOLID);
+  sh.getRange('C1').setNumberFormat('dd-MMM-yyyy');
+  sh.getRange('C1:C2').setFontWeight('bold').setBackground('#ffffff').setHorizontalAlignment('center')
+    .setBorder(true, true, true, true, true, false, bd, SpreadsheetApp.BorderStyle.SOLID);
+  sh.getRange('D1:D2').clearContent();
+  sh.getRange('E1').setValue('MAHRJAN INVENTORY REPORT').setFontSize(16).setFontWeight('bold').setFontColor(GREEN_);
+  sh.getRange('E2').setFontSize(10).setFontStyle('italic');
+  // email list
+  sh.getRange('A3:C3').setFontWeight('bold').setFontColor('#ffffff').setBackground(GREEN_).setHorizontalAlignment('center');
+  sh.getRange(4, 1, last - 3, 3).setBackground('#ffffff').setHorizontalAlignment('left')
+    .setBorder(true, true, true, true, true, true, bd, SpreadsheetApp.BorderStyle.SOLID);
+  sh.getRange('A3:C3').setBorder(true, true, true, true, true, false, GREEN_, SpreadsheetApp.BorderStyle.SOLID);
+  // SEND button inside D2
+  var d = sh.getDrawings()[0];
+  if (d) d.setPosition(2, 4, 8, 5).setWidth(114).setHeight(28).setOnAction('sendReport');
+  dropdown_();
+  // lock the MAILER tab: only the owner can edit it
+  var me = Session.getEffectiveUser();
+  sh.getProtections(SpreadsheetApp.ProtectionType.SHEET).forEach(function (p) { p.remove(); });
+  var pr = sh.protect().setDescription('MAILER - owner only');
+  pr.addEditor(me); pr.removeEditors(pr.getEditors().filter(function (u) { return u.getEmail() !== me.getEmail(); }));
+  if (pr.canDomainEdit()) pr.setDomainEdit(false);
+}
+
+// only the owner of this Google Sheet can send
+function owner_() {
+  var ss = SpreadsheetApp.getActive(), me = (Session.getActiveUser().getEmail() || '').toLowerCase();
+  return me && me === ss.getOwner().getEmail().toLowerCase();
+}
+
 function sendReport() {
   var ss = SpreadsheetApp.getActive(), tz = ss.getSpreadsheetTimeZone();
   var mailer = ss.getSheetByName('MAILER'), sum = ss.getSheetByName('SUMMARY');
+  if (!owner_()) { SpreadsheetApp.getActive().toast('Only the owner of this sheet can send the report.', 'MAILER'); return; }
   var pick = String(mailer.getRange('C2').getValue()).trim();
   var to = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pick) ? [pick] : [];
   if (!to.length) { status_(mailer, 'Select the email ID in C2.', true); return; }
