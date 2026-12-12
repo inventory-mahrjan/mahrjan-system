@@ -909,7 +909,8 @@ async function vStockBatch(id){ const __t = S.nav;
         g.forEach(r => xr.push({ d: b.count_date, bn: b.batch_no, cat: r.cat, sub: r.sub, code: r.code, name: r.name, cost: r.cost ?? '', sq: r.sq, pq: r.pq, vq: r.vq, vv: r.vv ?? '' }));
         return g.map(r => `<tr class="${r.vq ? 'warn' : ''}"><td>${b.count_date}</td><td>${esc(b.batch_no)}</td><td>${r.cat}</td><td>${esc(r.sub)}</td><td>${esc(r.code)}</td><td class="l">${esc(r.name)}</td>
           <td>${r.cost == null ? '' : r.cost}</td><td>${fm(r.sq)}</td><td>${fm(r.pq)}</td><td class="${r.vq < 0 ? 'bad' : ''}">${fm(r.vq)}</td><td class="${r.vv < 0 ? 'bad' : ''}">${r.vv == null ? '' : f2(r.vv)}</td></tr>`).join('')
-; }).join('') || '<tr><td colspan="11" class="muted">Nothing to compare.</td></tr>'}</table></div>`}</div>`;
+          + `<tr class="tot"><td class="l" colspan="9">Total ${esc(k)}</td><td>${fm(+g.reduce((t, r) => t + r.vq, 0).toFixed(2))}</td><td>${f2(sumv(g))}</td></tr>`; }).join('') || '<tr><td colspan="11" class="muted">Nothing to compare.</td></tr>'}
+      <tr class="tot"><td class="l" colspan="10">Grand total VAR VAL</td><td>${f2(sumv(cr))}</td></tr></table></div>`}</div>`;
     xl = [['Comparison', [{k:'d',l:'DATE'},{k:'bn',l:'BATCH NO'},{k:'cat',l:'CATEGORY'},{k:'sub',l:'SUBCATEGORY'},{k:'code',l:'Itemcode'},{k:'name',l:'Item Name'},{k:'cost',l:'Cost'},{k:'sq',l:'SYS QTY'},{k:'pq',l:'PHY QTY'},{k:'vq',l:'VAR QTY'},{k:'vv',l:'VAR VAL',money:1}], xr]];
   } else if (S.sctab === 'ent') {
     const edit = office;
