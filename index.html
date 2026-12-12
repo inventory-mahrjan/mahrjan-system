@@ -1474,35 +1474,72 @@ async function vCtnSum(){ const __t = S.nav; loading();
   const from = S.from || S.date.slice(0, 8) + '01', to = S.date;
   let D; try { D = await rpc('ctn_summary', { p_from: from, p_to: to }); } catch (e) { $('#v').innerHTML = `<div class="card"><p class="bad">${esc(e.message || e)}</p></div>`; return; }
   if (__t !== S.nav) return;
-  const f2 = v => v == null || v === '' ? '' : (+v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), dash = v => +v ? f2(v) : '-';
-  const days = Math.max(+D.days || 0, 1), left = Math.max(+D.left || 0, 0), mon = new Date(D.month + 'T00:00:00').toLocaleString('en-GB', { month: 'long' }).toUpperCase();
+  const f2 = v => v == null || v === '' ? '' : (+v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), dash = v => +v ? f2(v) : '–', f0 = v => (+v).toLocaleString('en-US', { maximumFractionDigits: 0 });
+  const days = Math.max(+D.days || 0, 1), left = Math.max(+D.left || 0, 0), mdays = days + left, pace = days / mdays * 100;
+  const monL = new Date(D.month + 'T00:00:00').toLocaleString('en-GB', { month: 'long' }), mon = monL.toUpperCase();
   const calc = (a, t) => { t = t == null ? null : +t; const bal = t == null ? null : Math.max(t - a, 0);
     return { t, ach: a, pct: t ? a / t * 100 : null, bal, cur: a / days, req: bal == null ? null : left ? bal / left : bal }; };
   const R = (D.rows || []).map(r => ({ ...r, nt: +r.normal + +r.raw, pt: +r.df + +r.fm }));
   const units = ['AL QUOZ', 'AJMAN'];
-  const page = kind => { const key = kind === 'n' ? 'nt' : 'pt', tk = kind === 'n' ? 't_normal' : 't_promo';
-    const c1 = kind === 'n' ? ['normal','raw'] : ['df','fm'];
-    const line = (nm, a, b, tot, t, cls) => { const k = calc(tot, t);
-      return { nm, a, b, tot, ...k, cls }; };
+  const page = kind => { const key = kind === 'n' ? 'nt' : 'pt', tk = kind === 'n' ? 't_normal' : 't_promo', c1 = kind === 'n' ? ['normal','raw'] : ['df','fm'];
+    const line = (nm, a, b, tot, t, cls, rk) => ({ nm, a, b, tot, rk, cls, ...calc(tot, t) });
     const out = []; const gt = { a:0, b:0, tot:0, t:0, ht:false };
     units.forEach(u => { const rs = R.filter(r => r.unit === u).sort((x, y) => y[key] - x[key]); if (!rs.length) return;
       out.push({ head: u + ' UNIT' }); const st = { a:0, b:0, tot:0, t:0, ht:false };
-      rs.forEach(r => { out.push(line(r.name, +r[c1[0]], +r[c1[1]], r[key], r[tk])); st.a += +r[c1[0]]; st.b += +r[c1[1]]; st.tot += r[key]; if (r[tk] != null) { st.t += +r[tk]; st.ht = true; } });
-      out.push(line('SUB TOTAL – ' + u, st.a, st.b, st.tot, st.ht ? st.t : null, 'sub')); gt.a += st.a; gt.b += st.b; gt.tot += st.tot; if (st.ht) { gt.t += st.t; gt.ht = true; } });
+      rs.forEach((r, i) => { out.push(line(r.name, +r[c1[0]], +r[c1[1]], r[key], r[tk], '', i + 1)); st.a += +r[c1[0]]; st.b += +r[c1[1]]; st.tot += r[key]; if (r[tk] != null) { st.t += +r[tk]; st.ht = true; } });
+      out.push(line('Sub total – ' + (u === 'AJMAN' ? 'Ajman' : 'Al Quoz'), st.a, st.b, st.tot, st.ht ? st.t : null, 'sub')); gt.a += st.a; gt.b += st.b; gt.tot += st.tot; if (st.ht) { gt.t += st.t; gt.ht = true; } });
     out.push(line('GRAND TOTAL', gt.a, gt.b, gt.tot, gt.ht ? gt.t : null, 'tot')); return out; };
-  const bar = p => p == null ? '' : `<div style="display:flex;align-items:center;gap:6px;justify-content:flex-end"><div style="width:70px;height:8px;background:#e6efe9;border-radius:4px;overflow:hidden"><div style="width:${Math.min(p,100)}%;height:100%;background:#10783B"></div></div><span>${p.toFixed(1)}%</span></div>`;
-  const tbl = (kind) => { const rows = page(kind), h = kind === 'n' ? ['Net Sales','Raw Egg','Total Normal'] : ['Day Fresh','Fatia / Mattana','Total Promotional'];
-    return `<div class="card ctnp" style="page-break-after:${kind==='n'?'always':'auto'}"><div class="printonly" style="display:flex;align-items:center;gap:12px;border-bottom:2px solid #1B4332;padding-bottom:6px;margin-bottom:6px"><img src="${LOGO}" style="height:38px"><div><div style="font-weight:800;font-size:15px">MAHRJAN GENERAL TRADING LLC</div><div style="font-weight:700;font-size:12.5px">SALESMAN SALES SUMMARY – ${kind==='n'?'NORMAL':'PROMOTIONAL'} EGGS (IN CARTONS)</div></div></div>
-      <h3 class="noprint" style="margin:0 0 4px">${kind==='n'?'Normal eggs':'Promotional eggs'} (in cartons)</h3>
-      <p class="muted" style="margin:0 0 8px">Period: ${fmtD(from)} to ${fmtD(to)} · Current rate = achieved ÷ ${days} day${days>1?'s':''} · Required rate = balance ÷ ${left} remaining day${left===1?'':'s'}</p>
-      <div class="tw"><table><tr><th rowspan="2" class="l">Salesman</th><th colspan="3">Sales (ctn)</th><th colspan="4">${kind==='n'?mon:'Day Fresh'} target</th><th colspan="2">Daily rate (ctn)</th></tr>
-      <tr>${h.map(x=>`<th>${x}</th>`).join('')}<th>Target</th><th>Achieved</th><th>Achieved %</th><th>Balance</th><th>Current</th><th>Required</th></tr>
-      ${rows.map(r => r.head ? `<tr><td colspan="11" class="l" style="background:#E6F2EA;font-weight:800;color:#10783B">${r.head}</td></tr>`
-        : `<tr class="${r.cls==='tot'?'tot':''}" style="${r.cls==='sub'?'font-weight:700;background:#f6faf7':''}"><td class="l">${esc(r.nm)}</td><td>${dash(r.a)}</td><td>${dash(r.b)}</td><td><b>${f2(r.tot)}</b></td><td>${r.t==null?'':r.t.toLocaleString('en-US')}</td><td>${f2(r.tot)}</td><td>${bar(r.pct)}</td><td>${r.bal==null?'':f2(r.bal)}</td><td>${f2(r.cur)}</td><td>${r.req==null?'':f2(r.req)}</td></tr>`).join('')}</table></div></div>`; };
-  $('#v').innerHTML = `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:center"><div><b>Salesman sales summary (cartons)</b> <span class="muted">· ${fmtD(from)} to ${fmtD(to)} · both units · targets of ${mon.charAt(0)+mon.slice(1).toLowerCase()}</span></div>${tools()}</div>
-    ${R.some(r => r.t_normal != null) ? '' : '<p class="muted" style="margin:6px 0 0">No targets saved for this month yet — Admin › Salesman targets.</p>'}</div>${tbl('n')}${tbl('p')}`;
+  // colour by pace: on or ahead of the month's pace = green, within 85% of it = amber, behind = red
+  const tone = p => p == null ? '#8a948e' : p >= pace ? '#10783B' : p >= pace * 0.85 ? '#C98A04' : '#C0392B';
+  const bar = (p, dark) => p == null ? '' : `<div style="display:flex;align-items:center;gap:8px;justify-content:flex-end">
+      <div style="position:relative;width:96px;height:9px;background:${dark ? 'rgba(255,255,255,.25)' : '#e8eee9'};border-radius:5px;overflow:visible">
+        <div style="width:${Math.min(p, 100)}%;height:100%;background:${dark ? '#fff' : tone(p)};border-radius:5px"></div>
+        <div title="Month pace ${pace.toFixed(1)}%" style="position:absolute;left:${Math.min(pace, 100)}%;top:-3px;width:2px;height:15px;background:${dark ? '#fff' : '#1b2b22'};opacity:.55"></div></div>
+      <b style="min-width:44px;text-align:right;color:${dark ? '#fff' : tone(p)}">${p.toFixed(1)}%</b></div>`;
+  const tiles = kind => { const g = page(kind).find(r => r.cls === 'tot') || {}; const lbl = kind === 'n' ? 'Normal eggs' : 'Promotional eggs';
+    return `<div class="cs-tile"><div class="cs-k">${lbl}</div><div class="cs-v">${f2(g.tot)} <span>ctn</span></div>
+      <div class="cs-s">${g.t == null ? 'No target set' : `of ${f0(g.t)} target · <b style="color:${tone(g.pct)}">${g.pct.toFixed(1)}%</b>`}</div>
+      <div class="cs-bar"><div style="width:${Math.min(g.pct || 0, 100)}%;background:${tone(g.pct)}"></div><i style="left:${Math.min(pace,100)}%"></i></div>
+      <div class="cs-s">Now ${f2(g.cur)} / day${g.req == null ? '' : ` · need <b>${f2(g.req)}</b> / day`}</div></div>`; };
+  const tbl = kind => { const rows = page(kind), h = kind === 'n' ? ['Net Sales','Raw Egg','Total Normal'] : ['Day Fresh','Fatia / Mattana','Total Promotional'];
+    return `<div class="card cs-page" style="page-break-after:${kind==='n'?'always':'auto'}">
+      <div class="cs-head"><img src="${LOGO}" alt=""><div><div class="cs-co">MAHRJAN GENERAL TRADING LLC</div>
+        <div class="cs-ti">Salesman sales summary – ${kind==='n'?'Normal':'Promotional'} eggs <span>(in cartons)</span></div>
+        <div class="cs-pe">${fmtD(from)} to ${fmtD(to)} · current rate = achieved ÷ ${days} day${days>1?'s':''} · required rate = balance ÷ ${left} remaining day${left===1?'':'s'}</div></div></div>
+      <div class="tw"><table class="cs-t"><thead><tr><th rowspan="2" class="l">Salesman</th><th colspan="3" class="g1">Sales (ctn)</th><th colspan="4" class="g2">${kind==='n'?monL:'Day Fresh'} target</th><th colspan="2" class="g3">Daily rate (ctn)</th></tr>
+      <tr>${h.map((x,i)=>`<th class="g1">${x}</th>`).join('')}<th class="g2">Target</th><th class="g2">Achieved</th><th class="g2">Achieved %</th><th class="g2">Balance</th><th class="g3">Current</th><th class="g3">Required</th></tr></thead><tbody>
+      ${rows.map(r => r.head ? `<tr class="cs-u"><td colspan="10">${r.head}</td></tr>`
+        : `<tr class="${r.cls ? 'cs-' + r.cls : ''}"><td class="l">${r.rk ? `<span class="cs-rk">${r.rk}</span>` : ''}${esc(r.nm)}</td><td>${dash(r.a)}</td><td>${dash(r.b)}</td><td class="cs-tot">${f2(r.tot)}</td>
+          <td>${r.t==null?'<span class="muted">–</span>':f0(r.t)}</td><td>${f2(r.ach)}</td><td>${bar(r.pct, r.cls === 'tot')}</td><td>${r.bal==null?'':f2(r.bal)}</td><td>${f2(r.cur)}</td>
+          <td>${r.req==null?'':`<b style="color:${r.cls==='tot'?'#fff':r.req > r.cur ? '#C0392B' : '#10783B'}">${f2(r.req)}</b>`}</td></tr>`).join('')}</tbody></table></div>
+      <div class="cs-leg"><span><i style="background:#10783B"></i>on pace</span><span><i style="background:#C98A04"></i>slightly behind</span><span><i style="background:#C0392B"></i>behind</span><span><i class="ln"></i>month pace ${pace.toFixed(1)}% (day ${days} of ${mdays})</span><span>Required in red = must sell faster than now</span></div></div>`; };
+  $('#v').innerHTML = `<style>
+    .cs-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:12px}
+    .cs-tile{background:linear-gradient(135deg,#0E3B26,#10783B);color:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 4px 14px rgba(14,59,38,.18)}
+    .cs-k{font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.8}.cs-v{font-size:26px;font-weight:800;margin:2px 0}.cs-v span{font-size:13px;font-weight:600;opacity:.8}
+    .cs-s{font-size:12.5px;opacity:.95}.cs-s b{color:#fff!important}
+    .cs-bar{position:relative;height:8px;background:rgba(255,255,255,.22);border-radius:5px;margin:8px 0 6px}.cs-bar div{height:100%;border-radius:5px;background:#fff!important}.cs-bar i{position:absolute;top:-3px;width:2px;height:14px;background:#FFD43B}
+    .cs-head{display:flex;align-items:center;gap:14px;padding-bottom:10px;margin-bottom:10px;border-bottom:3px solid #10783B}.cs-head img{height:44px;border-radius:6px}
+    .cs-co{font-weight:800;font-size:15px;color:#0E3B26;letter-spacing:.02em}.cs-ti{font-weight:800;font-size:17px;text-transform:uppercase;color:#10783B}.cs-ti span{font-weight:600;font-size:12px;color:#5d6b62;text-transform:none}.cs-pe{font-size:12px;color:#5d6b62;margin-top:2px}
+    .cs-t{border-collapse:separate;border-spacing:0;width:100%}.cs-t th{background:#0E3B26;color:#fff;font-size:12px;padding:7px 8px;border-bottom:1px solid #2b5a43}
+    .cs-t th.g1{background:#145c38}.cs-t th.g2{background:#0E3B26}.cs-t th.g3{background:#1d4d36}
+    .cs-t td{padding:7px 8px;font-variant-numeric:tabular-nums;border-bottom:1px solid #eef2ef;text-align:right}.cs-t td.l{text-align:left}
+    .cs-t tbody tr:hover td{background:#f3f8f4}.cs-tot{font-weight:800;color:#0E3B26}
+    .cs-u td{background:#E6F2EA!important;color:#10783B;font-weight:800;letter-spacing:.06em;text-align:left;border-left:4px solid #10783B}
+    .cs-rk{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:#E6F2EA;color:#10783B;font-size:11px;font-weight:800;margin-right:8px}
+    .cs-sub td{background:#f4f8f5;font-weight:800;border-top:1px solid #cfe0d4}
+    .cs-tot td,.cs-tot td b{background:#0E3B26!important;color:#fff!important;font-weight:800}.cs-tot td.cs-tot{color:#fff}
+    .cs-leg{display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;color:#5d6b62;margin-top:8px}.cs-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}.cs-leg i.ln{width:2px;height:12px;background:#1b2b22;opacity:.55}
+    @media print{.cs-tiles{display:none}.cs-page{box-shadow:none;border:0}}
+  </style>
+  <div class="card noprint"><div class="row" style="justify-content:space-between;align-items:center"><div><b>Salesman sales summary (cartons)</b> <span class="muted">· ${fmtD(from)} to ${fmtD(to)} · both units · ${monL} targets</span></div>${tools()}</div>
+    ${R.some(r => r.t_normal != null || r.t_promo != null) ? '' : '<p class="muted" style="margin:6px 0 0">No targets saved for this month yet — Admin › Salesman targets.</p>'}</div>
+  <div class="cs-tiles noprint">${tiles('n')}${tiles('p')}
+    <div class="cs-tile" style="background:linear-gradient(135deg,#1d4d36,#2f7d55)"><div class="cs-k">Month progress</div><div class="cs-v">Day ${days} <span>of ${mdays}</span></div>
+      <div class="cs-bar"><div style="width:${pace}%"></div></div><div class="cs-s">${left} day${left===1?'':'s'} left · pace ${pace.toFixed(1)}%</div></div></div>
+  ${tbl('n')}${tbl('p')}`;
   const xs = kind => { const rows = page(kind).filter(r => !r.head); const h = kind === 'n' ? ['Net Sales','Raw Egg','Total Normal'] : ['Day Fresh','Fatia / Mattana','Total Promotional'];
-    return [kind === 'n' ? 'Normal' : 'Promotional', [{k:'nm',l:'Salesman'},{k:'a',l:h[0]},{k:'b',l:h[1]},{k:'tot',l:h[2]},{l:'Target',f:r=>r.t??''},{l:'Achieved',f:r=>r.tot},{l:'Achieved %',f:r=>r.pct==null?'':+r.pct.toFixed(1)},{l:'Balance',f:r=>r.bal??''},{l:'Current rate',f:r=>r.cur},{l:'Required rate',f:r=>r.req??''}], rows]; };
+    return [kind === 'n' ? 'Normal' : 'Promotional', [{k:'nm',l:'Salesman'},{k:'a',l:h[0]},{k:'b',l:h[1]},{k:'tot',l:h[2]},{l:'Target',f:r=>r.t??''},{l:'Achieved',f:r=>r.ach},{l:'Achieved %',f:r=>r.pct==null?'':+r.pct.toFixed(1)},{l:'Balance',f:r=>r.bal??''},{l:'Current rate',f:r=>r.cur},{l:'Required rate',f:r=>r.req??''}], rows]; };
   bindTools('Salesman sales summary (ctn)', [xs('n'), xs('p')]);
 }
 
