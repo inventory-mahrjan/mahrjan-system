@@ -336,10 +336,11 @@ function tabsFor(){
   if (canV('sa')) t.push(['cl','Customer list','Customer'], ['cov','Customer overview','Customer'], ['cdu','Duplicates','Customer']);
   G('Reports', ['se','Short & excess'], ['wo','Salesman return'], ['qs','Qty by salesman']);
   if (canV('qs') && ['ADMIN','VIEWER'].includes(S.me?.role)) t.push(['rvl','Van load','Reports'], ['rsd','Sales & damage','Reports'], ['rgr','GRV vs damage','Reports'], ['rvs','Visit status','Reports'], ['rex','Expiry (salesman)','Reports']);
+  if (canV('qs') && ['ADMIN','VIEWER'].includes(S.me?.role)) t.push(['scs','Sales summary (ctn)','Reports']);
   if (canV('wh')) t.push(['px','Production expiry (30 days)','Reports']);
   if (canV('wh')) t.push(['whr','Warehouse report','Reports']);
   G('Analysis', ['sa','Sales analysis'], ['lr','Loading & return'], ['vl','Van log'], ['co','Collections'], ['ex','Expenses']);
-  if (has('ADMIN')) t.push(['itm','Items & BOM','Admin'], ['stf','Users','Admin'], ['em','Email reports','Admin'], ['set','Settings','Admin'], ['acc','Role access','Admin']);
+  if (has('ADMIN')) t.push(['itm','Items & BOM','Admin'], ['tgt','Salesman targets','Admin'], ['stf','Users','Admin'], ['em','Email reports','Admin'], ['set','Settings','Admin'], ['acc','Role access','Admin']);
   G('Admin', ['dc','Data check']);
   if (!t.length) t.push(['none','No access','']);
   return t;
@@ -356,6 +357,7 @@ function render(){
   const SUB = { load:'Board issued to the van, item-wise, for the selected date.', ret:'Good, damage, expiry, waste and FOC returned by the van.',
     days:'Van day status, cash to hand over, settlement and closing.', oe:'Correct a salesman\'s loading, return, expense, collection, requirement or deleted bill for the date.', imp:'Upload the iTrade Periodical Sales Detailed Report.', sri:'Upload the iTrade Stock Report. The latest report replaces the previous one and sets each item\'s cost.',
     req:'Next-day order by salesman, qty as the salesman gives it.', wh:'Production and cleaning batches: issue, return, differences and output.',
+    scs:'Salesman sales in cartons (BOM eggs per pack ÷ raw egg carton) — Normal and Promotional, with monthly targets, achieved %, current and required daily rate.', tgt:'Monthly carton targets per salesman: Normal and Day Fresh.',
     ite:'Production, unwrap, broken and wastage to post in iTrade, from closed batches and van returns.', sc:'Count batches: create here, the supervisor counts offline in the app and posts; compare with iTrade, recount, expiry, shelves, tray & label usage.',
     ov:'Sales, cash, collections and expenses for the period, with the daily trend.', dd:'Today at a glance: one row per salesman, problems in red.',
     ds:'Loading sheet, salesman summary and picking sheet, ready to print on A4.', pc:'Daily cash sheet with opening balance, cash count and cash book. Locked after 5 days.',
@@ -364,7 +366,7 @@ function render(){
     co:'Customer collections by salesman and payment mode.', ex:'Route expenses by type and salesman.', em:'Who gets which scheduled email, and what was sent.', set:'Rates used by the system, such as the carton rates.', itm:'Item master and BOM (raw egg and packing material per finished-good carton).', stf:'Add users, set their role, company and password, or disable them.', acc:'What each role can see (View) and post or change (Edit). Saved rules apply on the next sign-in.', dc:'Items, salesmen and van days that need attention.' };
   const navTop = 0, GRPS = [...new Set(T.map(t => t[2]).filter(Boolean))], curG = (T.find(t => t[0] === S.tab) || [])[2] || GRPS[0];
   const ini = String(S.me.name || '').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
-  const NODATE = ['stf','acc','set','itm','em','sri','dc','cl','cdu'], NOCO = ['acc','set','itm','dc'];   // pages that do not use the date / company
+  const NODATE = ['stf','acc','set','itm','em','sri','dc','cl','cdu'], NOCO = ['acc','set','itm','dc','scs','tgt'];   // pages that do not use the date / company
   $('#app').innerHTML = `
     <aside class="sidebar rail"><img class="raillogo" src="${LOGO}" alt="Mahrjan" title="${esc(unitName)}">
       ${GRPS.map(g => `<button class="rg ${g===curG?'on':''}" data-g="${esc(g)}" title="${esc(g)}">${GICON[g]||GICON.Admin}<small>${esc(g)}</small></button>`).join('')}
@@ -413,7 +415,7 @@ const GICON = (() => { const sv = p => `<svg viewBox="0 0 24 24" width="22" heig
     More: sv('<path d="M4 7h16M4 12h16M4 17h16"/>'), Out: sv('<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>') }; })();
 // page entry animation: only when a page opens or its date / company changes, not while the user types or clicks in it
 ['input','change','click'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('#v')) $('#v')?.classList.remove('an'); }, true));
-function view(){ S.nav = (S.nav || 0) + 1; $('#v')?.classList.add('an'); clearCache(); if (S.brs.length > 1 && ['wh','ite','pc','se','wo','whr','dd','sri'].includes(S.tab)) { $('#v').innerHTML = '<div class="card"><p class="muted">This page works for one company at a time. Untick Al Quoz or Ajman in Company.</p></div>'; return; } ({ load:vLoading, ret:vReturn, days:vDays, oe:vOffice, imp:vImport, sri:vStockReport, req:vRequirement, wh:vWarehouse, ite:vItrade, sc:vStock, ov:vOverview, dd:()=>vOld('VanDayView'), whr:()=>vOld('WarehouseView'), ds:vSheets, pc:vPetty, se:()=>vOld('ShortExcessView'), wo:()=>vOld('WriteOffView'), qs:vQtyMail, rvl:()=>vMailRep('VAN_LOAD', S.date, S.date), rsd:()=>vMailRep('DAMAGE', S.date, S.date), rgr:()=>vMailRep('GRV', S.date, S.date), rvs:()=>vMailRep('VISIT', S.date, S.date), rex:()=>vMailRep('EXPIRY', S.from, S.date), vr:vVehicle, px:vProdExp, so:vSalesman, wd:vWhDash, cl:vCustList, cov:vCustOv, cdu:vCustDup, sa:vAnalysis, lr:vLoadRet, vl:vVanLog, co:vCollections, ex:vExpenses, stf:vStaff, em:vEmail, set:vSettings, itm:vItems, dc:vCheck, acc:vAccess, none:() => $('#v').innerHTML = '<div class="card"><p class="muted">Your role has no pages yet. Ask the admin to give access in Role access.</p></div>' })[S.tab](); }
+function view(){ S.nav = (S.nav || 0) + 1; $('#v')?.classList.add('an'); clearCache(); if (S.brs.length > 1 && ['wh','ite','pc','se','wo','whr','dd','sri'].includes(S.tab)) { $('#v').innerHTML = '<div class="card"><p class="muted">This page works for one company at a time. Untick Al Quoz or Ajman in Company.</p></div>'; return; } ({ load:vLoading, ret:vReturn, days:vDays, oe:vOffice, imp:vImport, sri:vStockReport, req:vRequirement, wh:vWarehouse, ite:vItrade, sc:vStock, scs:vCtnSum, tgt:vTargets, ov:vOverview, dd:()=>vOld('VanDayView'), whr:()=>vOld('WarehouseView'), ds:vSheets, pc:vPetty, se:()=>vOld('ShortExcessView'), wo:()=>vOld('WriteOffView'), qs:vQtyMail, rvl:()=>vMailRep('VAN_LOAD', S.date, S.date), rsd:()=>vMailRep('DAMAGE', S.date, S.date), rgr:()=>vMailRep('GRV', S.date, S.date), rvs:()=>vMailRep('VISIT', S.date, S.date), rex:()=>vMailRep('EXPIRY', S.from, S.date), vr:vVehicle, px:vProdExp, so:vSalesman, wd:vWhDash, cl:vCustList, cov:vCustOv, cdu:vCustDup, sa:vAnalysis, lr:vLoadRet, vl:vVanLog, co:vCollections, ex:vExpenses, stf:vStaff, em:vEmail, set:vSettings, itm:vItems, dc:vCheck, acc:vAccess, none:() => $('#v').innerHTML = '<div class="card"><p class="muted">Your role has no pages yet. Ask the admin to give access in Role access.</p></div>' })[S.tab](); }
 
 const salesmen = () => S.staff.filter(s => s.role === 'SALESMAN' && s.active && S.brs.includes(s.branch_id));
 const smOptions = sel => salesmen().map(s => `<option value="${s.id}" ${s.id==sel?'selected':''}>${esc(s.name)}</option>`).join('');
@@ -1150,7 +1152,7 @@ async function vItrade(){ const __t = S.nav;
 // =====================================================================
 // REPORTS & ANALYSIS (read-only; all from Supabase, live)
 // =====================================================================
-const RANGE = new Set(['ov','se','wo','qs','sa','lr','vl','co','ex','rex','vr','so','wd','cov']);
+const RANGE = new Set(['ov','se','wo','qs','sa','lr','vl','co','ex','rex','vr','so','wd','cov','scs']);
 const smNm = id => S.staff.find(s => s.id === id)?.name || '';
 const iNm = id => { const it = item(id); return it.short_name || it.name || '#' + id; };
 const ord = id => item(id).display_order || 0;
@@ -1464,6 +1466,60 @@ function vQtyMail(){ if (!['ADMIN','VIEWER'].includes(S.me?.role)) S.qsm = 'page
   if (m === 'page' && S.brs.length > 1) { $('#v').innerHTML = `<div style="margin:0 0 10px">${seg}</div><div class="card"><p class="muted">This page works for one company at a time. Untick Al Quoz or Ajman in Company.</p></div>`; bind(); return; }
   if (m === 'page') { vOld('QtySalesView'); const h = document.createElement('div'); h.style.margin = '0 0 10px'; h.innerHTML = seg; $('#v').prepend(h); bind(); return; }
   (m === 'day' ? vMailRep('SALES_QTY', S.date, S.date, seg) : vMailRep('QTY_MTD', S.date.slice(0, 8) + '01', S.date, seg)).then(bind);
+}
+
+// ---------- SALES SUMMARY IN CARTONS (Normal / Promotional) with monthly targets ----------
+// cartons and grouping come from the database (ctn_summary / line_ctn): BOM eggs per pack ÷ raw egg pcs per carton; raw egg unit from rate ÷ cost
+async function vCtnSum(){ const __t = S.nav; loading();
+  const from = S.from || S.date.slice(0, 8) + '01', to = S.date;
+  let D; try { D = await rpc('ctn_summary', { p_from: from, p_to: to }); } catch (e) { $('#v').innerHTML = `<div class="card"><p class="bad">${esc(e.message || e)}</p></div>`; return; }
+  if (__t !== S.nav) return;
+  const f2 = v => v == null || v === '' ? '' : (+v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), dash = v => +v ? f2(v) : '-';
+  const days = Math.max(+D.days || 0, 1), left = Math.max(+D.left || 0, 0), mon = new Date(D.month + 'T00:00:00').toLocaleString('en-GB', { month: 'long' }).toUpperCase();
+  const calc = (a, t) => { t = t == null ? null : +t; const bal = t == null ? null : Math.max(t - a, 0);
+    return { t, ach: a, pct: t ? a / t * 100 : null, bal, cur: a / days, req: bal == null ? null : left ? bal / left : bal }; };
+  const R = (D.rows || []).map(r => ({ ...r, nt: +r.normal + +r.raw, pt: +r.df + +r.fm }));
+  const units = ['AL QUOZ', 'AJMAN'];
+  const page = kind => { const key = kind === 'n' ? 'nt' : 'pt', tk = kind === 'n' ? 't_normal' : 't_promo';
+    const c1 = kind === 'n' ? ['normal','raw'] : ['df','fm'];
+    const line = (nm, a, b, tot, t, cls) => { const k = calc(tot, t);
+      return { nm, a, b, tot, ...k, cls }; };
+    const out = []; const gt = { a:0, b:0, tot:0, t:0, ht:false };
+    units.forEach(u => { const rs = R.filter(r => r.unit === u).sort((x, y) => y[key] - x[key]); if (!rs.length) return;
+      out.push({ head: u + ' UNIT' }); const st = { a:0, b:0, tot:0, t:0, ht:false };
+      rs.forEach(r => { out.push(line(r.name, +r[c1[0]], +r[c1[1]], r[key], r[tk])); st.a += +r[c1[0]]; st.b += +r[c1[1]]; st.tot += r[key]; if (r[tk] != null) { st.t += +r[tk]; st.ht = true; } });
+      out.push(line('SUB TOTAL – ' + u, st.a, st.b, st.tot, st.ht ? st.t : null, 'sub')); gt.a += st.a; gt.b += st.b; gt.tot += st.tot; if (st.ht) { gt.t += st.t; gt.ht = true; } });
+    out.push(line('GRAND TOTAL', gt.a, gt.b, gt.tot, gt.ht ? gt.t : null, 'tot')); return out; };
+  const bar = p => p == null ? '' : `<div style="display:flex;align-items:center;gap:6px;justify-content:flex-end"><div style="width:70px;height:8px;background:#e6efe9;border-radius:4px;overflow:hidden"><div style="width:${Math.min(p,100)}%;height:100%;background:#10783B"></div></div><span>${p.toFixed(1)}%</span></div>`;
+  const tbl = (kind) => { const rows = page(kind), h = kind === 'n' ? ['Net Sales','Raw Egg','Total Normal'] : ['Day Fresh','Fatia / Mattana','Total Promotional'];
+    return `<div class="card ctnp" style="page-break-after:${kind==='n'?'always':'auto'}"><div class="printonly" style="display:flex;align-items:center;gap:12px;border-bottom:2px solid #1B4332;padding-bottom:6px;margin-bottom:6px"><img src="${LOGO}" style="height:38px"><div><div style="font-weight:800;font-size:15px">MAHRJAN GENERAL TRADING LLC</div><div style="font-weight:700;font-size:12.5px">SALESMAN SALES SUMMARY – ${kind==='n'?'NORMAL':'PROMOTIONAL'} EGGS (IN CARTONS)</div></div></div>
+      <h3 class="noprint" style="margin:0 0 4px">${kind==='n'?'Normal eggs':'Promotional eggs'} (in cartons)</h3>
+      <p class="muted" style="margin:0 0 8px">Period: ${fmtD(from)} to ${fmtD(to)} · Current rate = achieved ÷ ${days} day${days>1?'s':''} · Required rate = balance ÷ ${left} remaining day${left===1?'':'s'}</p>
+      <div class="tw"><table><tr><th rowspan="2" class="l">Salesman</th><th colspan="3">Sales (ctn)</th><th colspan="4">${kind==='n'?mon:'Day Fresh'} target</th><th colspan="2">Daily rate (ctn)</th></tr>
+      <tr>${h.map(x=>`<th>${x}</th>`).join('')}<th>Target</th><th>Achieved</th><th>Achieved %</th><th>Balance</th><th>Current</th><th>Required</th></tr>
+      ${rows.map(r => r.head ? `<tr><td colspan="11" class="l" style="background:#E6F2EA;font-weight:800;color:#10783B">${r.head}</td></tr>`
+        : `<tr class="${r.cls==='tot'?'tot':''}" style="${r.cls==='sub'?'font-weight:700;background:#f6faf7':''}"><td class="l">${esc(r.nm)}</td><td>${dash(r.a)}</td><td>${dash(r.b)}</td><td><b>${f2(r.tot)}</b></td><td>${r.t==null?'':r.t.toLocaleString('en-US')}</td><td>${f2(r.tot)}</td><td>${bar(r.pct)}</td><td>${r.bal==null?'':f2(r.bal)}</td><td>${f2(r.cur)}</td><td>${r.req==null?'':f2(r.req)}</td></tr>`).join('')}</table></div></div>`; };
+  $('#v').innerHTML = `<div class="card noprint"><div class="row" style="justify-content:space-between;align-items:center"><div><b>Salesman sales summary (cartons)</b> <span class="muted">· ${fmtD(from)} to ${fmtD(to)} · both units · targets of ${mon.charAt(0)+mon.slice(1).toLowerCase()}</span></div>${tools()}</div>
+    ${R.some(r => r.t_normal != null) ? '' : '<p class="muted" style="margin:6px 0 0">No targets saved for this month yet — Admin › Salesman targets.</p>'}</div>${tbl('n')}${tbl('p')}`;
+  const xs = kind => { const rows = page(kind).filter(r => !r.head); const h = kind === 'n' ? ['Net Sales','Raw Egg','Total Normal'] : ['Day Fresh','Fatia / Mattana','Total Promotional'];
+    return [kind === 'n' ? 'Normal' : 'Promotional', [{k:'nm',l:'Salesman'},{k:'a',l:h[0]},{k:'b',l:h[1]},{k:'tot',l:h[2]},{l:'Target',f:r=>r.t??''},{l:'Achieved',f:r=>r.tot},{l:'Achieved %',f:r=>r.pct==null?'':+r.pct.toFixed(1)},{l:'Balance',f:r=>r.bal??''},{l:'Current rate',f:r=>r.cur},{l:'Required rate',f:r=>r.req??''}], rows]; };
+  bindTools('Salesman sales summary (ctn)', [xs('n'), xs('p')]);
+}
+
+// ---------- SALESMAN TARGETS (monthly, cartons): Normal and Day Fresh ----------
+async function vTargets(){ const __t = S.nav; loading();
+  const m = S.date.slice(0, 8) + '01';
+  const [men, T] = await Promise.all([q(sb.from('staff').select('id,name,branch_id,role,active').eq('role','SALESMAN').eq('active', true).order('name')), q(sb.from('salesman_target').select('*').eq('month', m))]);
+  if (__t !== S.nav) return;
+  const unit = id => S.branches.find(b => b.id === id)?.code === 'MGT' ? 'AJMAN' : 'AL QUOZ', tg = id => T.find(t => t.salesman_id === id) || {};
+  const rows = [...men].sort((a, b) => unit(a.branch_id).localeCompare(unit(b.branch_id)) * -1 || a.name.localeCompare(b.name));
+  const mon = new Date(m + 'T00:00:00').toLocaleString('en-GB', { month: 'long', year: 'numeric' });
+  $('#v').innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><b>Salesman targets — ${mon}</b><span class="muted">Change the month with the Date at the top. Cartons.</span></div>
+    <div class="tw" style="margin-top:10px"><table id="tg"><tr><th class="l">Salesman</th><th>Unit</th><th>Normal target (ctn)</th><th>Day Fresh target (ctn)</th></tr>
+    ${rows.map(s => `<tr data-s="${s.id}"><td class="l">${esc(s.name)}</td><td>${unit(s.branch_id) === 'AJMAN' ? 'Ajman' : 'Al Quoz'}</td><td><input type="number" min="0" step="1" data-k="normal" value="${tg(s.id).normal_ctn ?? ''}" style="width:110px"></td><td><input type="number" min="0" step="1" data-k="promo" value="${tg(s.id).promo_ctn ?? ''}" style="width:110px"></td></tr>`).join('')}
+    </table></div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="p" id="tgs">Save targets</button></div></div>`;
+  $('#tgs').onclick = async () => { const P = [...$('#tg').querySelectorAll('tr[data-s]')].map(tr => ({ salesman_id: +tr.dataset.s, normal: tr.querySelector('[data-k="normal"]').value, promo: tr.querySelector('[data-k="promo"]').value })).filter(x => x.normal !== '' || x.promo !== '');
+    try { const n = await rpc('salesman_target_save', { p_month: m, p_rows: P }); toast(`Targets saved · ${n} salesm${n === 1 ? 'an' : 'en'}`); vTargets(); } catch (e) { toast(e.message || String(e), false); } };
 }
 
 // ---------- VEHICLE REPORT: km at unloading vs km at the next loading of the same vehicle (gap = km run while it should be parked) ----------
