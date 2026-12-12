@@ -336,7 +336,6 @@ function tabsFor(){
   if (canV('sa')) t.push(['cl','Customer list','Customer'], ['cov','Customer overview','Customer'], ['cdu','Duplicates','Customer']);
   G('Reports', ['se','Short & excess'], ['wo','Salesman return'], ['qs','Qty by salesman']);
   if (canV('qs') && ['ADMIN','VIEWER'].includes(S.me?.role)) t.push(['rvl','Van load','Reports'], ['rsd','Sales & damage','Reports'], ['rgr','GRV vs damage','Reports'], ['rvs','Visit status','Reports'], ['rex','Expiry (salesman)','Reports']);
-  if (canV('qs') && ['ADMIN','VIEWER'].includes(S.me?.role)) t.push(['scs','Sales summary (ctn)','Reports']);
   if (canV('wh')) t.push(['px','Production expiry (30 days)','Reports']);
   if (canV('wh')) t.push(['whr','Warehouse report','Reports']);
   G('Analysis', ['sa','Sales analysis'], ['lr','Loading & return'], ['vl','Van log'], ['co','Collections'], ['ex','Expenses']);
@@ -1465,13 +1464,14 @@ function vQtyMail(){ if (!['ADMIN','VIEWER'].includes(S.me?.role)) S.qsm = 'page
   const bind = () => $('#qsm')?.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { S.qsm = b.dataset.m; view(); });
   if (m === 'page' && S.brs.length > 1) { $('#v').innerHTML = `<div style="margin:0 0 10px">${seg}</div><div class="card"><p class="muted">This page works for one company at a time. Untick Al Quoz or Ajman in Company.</p></div>`; bind(); return; }
   if (m === 'page') { vOld('QtySalesView'); const h = document.createElement('div'); h.style.margin = '0 0 10px'; h.innerHTML = seg; $('#v').prepend(h); bind(); return; }
-  (m === 'day' ? vMailRep('SALES_QTY', S.date, S.date, seg) : vMailRep('QTY_MTD', S.date.slice(0, 8) + '01', S.date, seg)).then(bind);
+  if (m === 'mtd') return vCtnSum({ from: S.date.slice(0, 8) + '01', seg, units: [...new Set(S.brs.map(id => S.branches.find(b => b.id === id)?.code === 'MGT' ? 'AJMAN' : 'AL QUOZ'))].sort().reverse() }).then(bind);
+  vMailRep('SALES_QTY', S.date, S.date, seg).then(bind);
 }
 
 // ---------- SALES SUMMARY IN CARTONS (Normal / Promotional) with monthly targets ----------
 // cartons and grouping come from the database (ctn_summary / line_ctn): BOM eggs per pack ÷ raw egg pcs per carton; raw egg unit from rate ÷ cost
-async function vCtnSum(){ const __t = S.nav; loading();
-  const from = S.from || S.date.slice(0, 8) + '01', to = S.date;
+async function vCtnSum(o = {}){ const __t = S.nav; loading();
+  const from = o.from || S.from || S.date.slice(0, 8) + '01', to = S.date;
   let D; try { D = await rpc('ctn_summary', { p_from: from, p_to: to }); } catch (e) { $('#v').innerHTML = `<div class="card"><p class="bad">${esc(e.message || e)}</p></div>`; return; }
   if (__t !== S.nav) return;
   const f2 = v => v == null || v === '' ? '' : (+v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), dash = v => +v ? f2(v) : '–', f0 = v => (+v).toLocaleString('en-US', { maximumFractionDigits: 0 });
@@ -1480,7 +1480,7 @@ async function vCtnSum(){ const __t = S.nav; loading();
   const calc = (a, t) => { t = t == null ? null : +t; const bal = t == null ? null : Math.max(t - a, 0);
     return { t, ach: a, pct: t ? a / t * 100 : null, bal, cur: a / days, req: bal == null ? null : left ? bal / left : bal }; };
   const R = (D.rows || []).map(r => ({ ...r, nt: +r.normal + +r.raw, pt: +r.df + +r.fm }));
-  const units = ['AL QUOZ', 'AJMAN'];
+  const units = o.units || ['AL QUOZ', 'AJMAN'];
   const page = kind => { const key = kind === 'n' ? 'nt' : 'pt', tk = kind === 'n' ? 't_normal' : 't_promo', c1 = kind === 'n' ? ['normal','raw'] : ['df','fm'];
     const line = (nm, a, b, tot, t, cls, rk) => ({ nm, a, b, tot, rk, cls, ...calc(tot, t) });
     const out = []; const gt = { a:0, b:0, tot:0, t:0, ht:false };
@@ -1532,7 +1532,7 @@ async function vCtnSum(){ const __t = S.nav; loading();
     .cs-leg{display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;color:#5d6b62;margin-top:8px}.cs-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}.cs-leg i.ln{width:2px;height:12px;background:#1b2b22;opacity:.55}
     @media print{.cs-tiles{display:none}.cs-page{box-shadow:none;border:0}}
   </style>
-  <div class="card noprint"><div class="row" style="justify-content:space-between;align-items:center"><div><b>Salesman sales summary (cartons)</b> <span class="muted">· ${fmtD(from)} to ${fmtD(to)} · both units · ${monL} targets</span></div>${tools()}</div>
+  <div class="card noprint"><div class="row" style="justify-content:space-between;align-items:center"><div><b>${o.seg ? 'MONTHLY SALES QTY (MTD) · cartons' : 'Salesman sales summary (cartons)'}</b> <span class="muted">· ${fmtD(from)} to ${fmtD(to)} · ${units.length > 1 ? 'both units' : units[0] === 'AJMAN' ? 'Ajman' : 'Al Quoz'} · ${monL} targets</span></div><div class="row" style="margin:0;gap:8px">${o.seg || ''}${tools()}</div></div>
     ${R.some(r => r.t_normal != null || r.t_promo != null) ? '' : '<p class="muted" style="margin:6px 0 0">No targets saved for this month yet — Admin › Salesman targets.</p>'}</div>
   <div class="cs-tiles noprint">${tiles('n')}${tiles('p')}
     <div class="cs-tile" style="background:linear-gradient(135deg,#1d4d36,#2f7d55)"><div class="cs-k">Month progress</div><div class="cs-v">Day ${days} <span>of ${mdays}</span></div>

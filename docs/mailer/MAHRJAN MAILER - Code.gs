@@ -273,6 +273,7 @@ function sendReport(rep, from, to, force, only) {   // only = { name, email }: s
   if (!force && rpc_('mail_sent', { p_report: rep, p_period: period })) { Logger.log(rep + ' ' + period + ': already sent'); return 'done'; }
   var rc = only ? [only] : rpc_('mail_recipients', { p_report: rep }) || [];
   if (!rc.length) { Logger.log(rep + ': nobody ticked in Admin → Email reports'); log_(rep, period, null, 'SKIPPED', 'no recipients'); return 'none'; }
+  if (rep === 'QTY_MTD') return sendCtn_(from, to, period, rc, force);   // monthly qty = salesman sales summary in cartons (same as the portal)
   var LAY = { DAMAGE: damageHtml_, GRV: grvHtml_, SALES_QTY: qtyGridHtml_, VISIT: visitHtml_, DAILY_SE: seHtml_, VAN_KM: vankmHtml_ };
   if (LAY[rep]) return sendLayout_(rep, from, period, rc, force, LAY[rep]);
   var D = rpc_('mail_data', { p_report: rep, p_from: from, p_to: to });
@@ -318,6 +319,83 @@ function sendLayout_(rep, d, period, rc, force, build) {
   if (!n) throw new Error(rep + ': no email could be sent');
   Logger.log(rep + ' ' + period + ' sent to ' + n); return 'sent';
 }
+// ---------- MONTHLY SALES QTY (MTD): salesman sales summary in cartons, Normal and Promotional, with targets (data: ctn_summary) ----------
+var UNIT_BY_BRANCH_ = { '1': 'AL QUOZ', '2': 'AJMAN' };
+function ctnHtml_(D, units, per) {
+  var days = Math.max(Number(D.days) || 0, 1), left = Math.max(Number(D.left) || 0, 0), mdays = days + left, pace = days / mdays * 100;
+  var monL = Utilities.formatDate(new Date(D.month + 'T12:00:00Z'), 'UTC', 'MMMM');
+  var GR = '#10783B', DK = '#0E3B26', AM = '#C98A04', RD = '#C0392B', LG = '#E6F2EA';
+  var tone = function (p) { return p == null ? '#8a948e' : p >= pace ? GR : p >= pace * 0.85 ? AM : RD; };
+  var f2 = function (v) { return v == null || v === '' ? '' : m2_(Number(v)); }, dash = function (v) { return Number(v) ? m2_(Number(v)) : '–'; };
+  var f0 = function (v) { return String(Math.round(Number(v))).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+  var calc = function (a, t) { t = t == null ? null : Number(t); var bal = t == null ? null : Math.max(t - a, 0);
+    return { t: t, ach: a, pct: t ? a / t * 100 : null, bal: bal, cur: a / days, req: bal == null ? null : left ? bal / left : bal }; };
+  var R = (D.rows || []).map(function (r) { return { name: r.name, unit: r.unit, normal: Number(r.normal), raw: Number(r.raw), df: Number(r.df), fm: Number(r.fm), tn: r.t_normal, tp: r.t_promo, nt: Number(r.normal) + Number(r.raw), pt: Number(r.df) + Number(r.fm) }; });
+  var page = function (kind) { var key = kind === 'n' ? 'nt' : 'pt', tk = kind === 'n' ? 'tn' : 'tp', c1 = kind === 'n' ? ['normal', 'raw'] : ['df', 'fm'], out = [], g = { a: 0, b: 0, tot: 0, t: 0, ht: false };
+    var line = function (nm, a, b, tot, t, cls, rk) { var c = calc(tot, t); c.nm = nm; c.a = a; c.b = b; c.tot = tot; c.cls = cls; c.rk = rk; return c; };
+    units.forEach(function (u) { var rs = R.filter(function (r) { return r.unit === u; }).sort(function (x, y) { return y[key] - x[key]; }); if (!rs.length) return;
+      out.push({ head: u + ' UNIT' }); var st = { a: 0, b: 0, tot: 0, t: 0, ht: false };
+      rs.forEach(function (r, i) { out.push(line(r.name, r[c1[0]], r[c1[1]], r[key], r[tk], '', i + 1)); st.a += r[c1[0]]; st.b += r[c1[1]]; st.tot += r[key]; if (r[tk] != null) { st.t += Number(r[tk]); st.ht = true; } });
+      out.push(line('Sub total – ' + (u === 'AJMAN' ? 'Ajman' : 'Al Quoz'), st.a, st.b, st.tot, st.ht ? st.t : null, 'sub'));
+      g.a += st.a; g.b += st.b; g.tot += st.tot; if (st.ht) { g.t += st.t; g.ht = true; } });
+    out.push(line('GRAND TOTAL', g.a, g.b, g.tot, g.ht ? g.t : null, 'tot')); return out; };
+  var bar = function (p, dark) { if (p == null) return ''; var w = Math.min(p, 100);
+    return '<table style="border-collapse:collapse;margin-left:auto"><tr><td style="padding:0;border:0"><div style="width:80px;height:8px;background:' + (dark ? '#4f7a63' : '#e3ebe5') + ';border-radius:4px"><div style="width:' + w.toFixed(1) + '%;height:8px;background:' + (dark ? '#fff' : tone(p)) + ';border-radius:4px"></div></div></td>'
+      + '<td style="padding:0 0 0 6px;border:0;font-weight:700;color:' + (dark ? '#fff' : tone(p)) + ';white-space:nowrap">' + p.toFixed(1) + '%</td></tr></table>'; };
+  var tile = function (kind) { var gl = page(kind).filter(function (r) { return r.cls === 'tot'; })[0] || {};
+    return '<td style="width:33%;padding:0 6px 0 0;border:0;vertical-align:top"><div style="background:' + DK + ';color:#fff;border-radius:10px;padding:10px 12px">'
+      + '<div style="font-size:11px;letter-spacing:.06em;opacity:.85">' + (kind === 'n' ? 'NORMAL EGGS' : 'PROMOTIONAL EGGS') + '</div>'
+      + '<div style="font-size:22px;font-weight:700">' + f2(gl.tot) + ' <span style="font-size:12px">ctn</span></div>'
+      + '<div style="font-size:12px">' + (gl.t == null ? 'No target set' : 'of ' + f0(gl.t) + ' target · <b>' + gl.pct.toFixed(1) + '%</b>') + '</div>'
+      + '<div style="height:7px;background:#4f7a63;border-radius:4px;margin:6px 0"><div style="width:' + Math.min(gl.pct || 0, 100).toFixed(1) + '%;height:7px;background:#fff;border-radius:4px"></div></div>'
+      + '<div style="font-size:12px">Now ' + f2(gl.cur) + ' / day' + (gl.req == null ? '' : ' · need <b>' + f2(gl.req) + '</b> / day') + '</div></div></td>'; };
+  var tiles = '<table style="width:100%;border-collapse:collapse;margin:0 0 10px"><tr>' + tile('n') + tile('p')
+    + '<td style="width:33%;padding:0;border:0;vertical-align:top"><div style="background:' + GR + ';color:#fff;border-radius:10px;padding:10px 12px"><div style="font-size:11px;letter-spacing:.06em;opacity:.85">MONTH PROGRESS</div>'
+    + '<div style="font-size:22px;font-weight:700">Day ' + days + ' <span style="font-size:12px">of ' + mdays + '</span></div>'
+    + '<div style="height:7px;background:#4f9a6d;border-radius:4px;margin:6px 0"><div style="width:' + pace.toFixed(1) + '%;height:7px;background:#fff;border-radius:4px"></div></div>'
+    + '<div style="font-size:12px">' + left + ' day' + (left === 1 ? '' : 's') + ' left · pace ' + pace.toFixed(1) + '%</div></div></td></tr></table>';
+  var th = 'background:' + DK + ';color:#fff;padding:6px 6px;font-size:12px;border:0;text-align:right', td = 'padding:5px 6px;border-bottom:1px solid #e6ece8;text-align:right;font-size:12.5px';
+  var tbl = function (kind, first) { var rows = page(kind), h = kind === 'n' ? ['Net Sales', 'Raw Egg', 'Total Normal'] : ['Day Fresh', 'Fatia / Mattana', 'Total Promotional'];
+    return '<div' + (first ? '' : ' class="pg"') + '>' + head_('SALESMAN SALES SUMMARY – ' + (kind === 'n' ? 'NORMAL' : 'PROMOTIONAL') + ' EGGS (IN CARTONS)', units.length > 1 ? 'AL QUOZ & AJMAN' : units[0] + ' UNIT',
+        'Period: ' + per + ' · Current rate = achieved ÷ ' + days + ' days · Required rate = balance ÷ ' + left + ' remaining days') + (first ? tiles : '')
+      + '<table style="width:100%;border-collapse:collapse"><tr><th rowspan="2" style="' + th + ';text-align:left">Salesman</th><th colspan="3" style="' + th + ';text-align:center;background:#145c38">Sales (ctn)</th>'
+      + '<th colspan="4" style="' + th + ';text-align:center">' + (kind === 'n' ? monL : 'Day Fresh') + ' target</th><th colspan="2" style="' + th + ';text-align:center;background:#1d4d36">Daily rate (ctn)</th></tr><tr>'
+      + h.map(function (x) { return '<th style="' + th + ';background:#145c38">' + x + '</th>'; }).join('')
+      + ['Target', 'Achieved', 'Achieved %', 'Balance'].map(function (x) { return '<th style="' + th + '">' + x + '</th>'; }).join('')
+      + ['Current', 'Required'].map(function (x) { return '<th style="' + th + ';background:#1d4d36">' + x + '</th>'; }).join('') + '</tr>'
+      + rows.map(function (r) {
+        if (r.head) return '<tr><td colspan="10" style="' + td + ';text-align:left;background:' + LG + ';color:' + GR + ';font-weight:700;letter-spacing:.06em;border-left:4px solid ' + GR + '">' + esc_(r.head) + '</td></tr>';
+        var tot = r.cls === 'tot', sub = r.cls === 'sub', st = td + (tot ? ';background:' + DK + ';color:#fff;font-weight:700' : sub ? ';background:#f4f8f5;font-weight:700' : '');
+        var rq = r.req == null ? '' : '<b style="color:' + (tot ? '#fff' : r.req > r.cur ? RD : GR) + '">' + f2(r.req) + '</b>';
+        return '<tr><td style="' + st + ';text-align:left">' + (r.rk ? '<span style="display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:9px;background:' + LG + ';color:' + GR + ';font-size:10px;font-weight:700;margin-right:6px">' + r.rk + '</span>' : '') + esc_(r.nm) + '</td>'
+          + '<td style="' + st + '">' + dash(r.a) + '</td><td style="' + st + '">' + dash(r.b) + '</td><td style="' + st + ';font-weight:700' + (tot ? '' : ';color:' + DK) + '">' + f2(r.tot) + '</td>'
+          + '<td style="' + st + '">' + (r.t == null ? '–' : f0(r.t)) + '</td><td style="' + st + '">' + f2(r.ach) + '</td><td style="' + st + '">' + bar(r.pct, tot) + '</td>'
+          + '<td style="' + st + '">' + (r.bal == null ? '' : f2(r.bal)) + '</td><td style="' + st + '">' + f2(r.cur) + '</td><td style="' + st + '">' + rq + '</td></tr>'; }).join('')
+      + '</table></div>'; };
+  var gn = page('n').filter(function (r) { return r.cls === 'tot'; })[0], gp = page('p').filter(function (r) { return r.cls === 'tot'; })[0];
+  var sum = 'Normal ' + f2(gn.tot) + ' ctn' + (gn.pct == null ? '' : ' (' + gn.pct.toFixed(1) + '%)') + ' · Promotional ' + f2(gp.tot) + ' ctn' + (gp.pct == null ? '' : ' (' + gp.pct.toFixed(1) + '%)');
+  return { html: doc_(tbl('n', true) + tbl('p', false), true), sum: sum };
+}
+function sendCtn_(from, to, period, rc, force) {
+  var D = rpc_('ctn_summary', { p_from: from, p_to: to }), per = from === to ? nice_(from) : nice_(from) + ' to ' + nice_(to), n = 0, groups = {};
+  rc.forEach(function (x) { var k = x.branch_id ? String(x.branch_id) : 'ALL'; (groups[k] = groups[k] || []).push(x); });
+  Object.keys(groups).forEach(function (k) {
+    var units = k === 'ALL' ? ['AL QUOZ', 'AJMAN'] : [UNIT_BY_BRANCH_[k] || 'AL QUOZ'];
+    if (!(D.rows || []).some(function (r) { return units.indexOf(r.unit) >= 0; })) return;
+    var R = ctnHtml_(D, units, per), pdf = Utilities.newBlob(R.html, 'text/html', 'r.html').getAs('application/pdf').setName('MONTHLY_SALES_QTY_MTD_' + per.replace(/ /g, '_') + '.pdf');
+    groups[k].forEach(function (x) {
+      var body = '<div style="font-family:Arial,sans-serif;font-size:13px;color:#12261a">Dear ' + esc_(x.name) + ',<br><br>Please find attached the monthly sales qty (MTD) report for <b>' + esc_(per) + '</b>.<br>' + esc_(R.sum) + '.<br><br>Mahrjan Sales Portal</div>';
+      try { MailApp.sendEmail({ to: x.email, name: 'Mahrjan Sales Portal', subject: 'Mahrjan monthly sales qty (MTD) ' + per + ' · ' + R.sum + (force === 'CORRECTED' ? ' (CORRECTED)' : ''), htmlBody: body, attachments: [pdf] }); n++; log_('QTY_MTD', period, x.email, 'SENT'); }
+      catch (e) { log_('QTY_MTD', period, x.email, 'FAILED', e.message); Logger.log('QTY_MTD → ' + x.email + ': ' + e.message); }
+    });
+  });
+  if (!n) throw new Error('QTY_MTD: no email could be sent');
+  Logger.log('QTY_MTD ' + period + ' sent to ' + n); return 'sent';
+}
+// preview: builds the MTD PDF for 1st of this month to yesterday and saves it to Drive (no email)
+function testMtdCtn() { var y = day_(864e5), D = rpc_('ctn_summary', { p_from: y.slice(0, 8) + '01', p_to: y }), R = ctnHtml_(D, ['AL QUOZ', 'AJMAN'], nice_(y.slice(0, 8) + '01') + ' to ' + nice_(y));
+  var f = DriveApp.createFile(Utilities.newBlob(R.html, 'text/html', 'r.html').getAs('application/pdf').setName('TEST_MONTHLY_SALES_QTY_MTD.pdf')); Logger.log(R.sum + ' · ' + f.getUrl()); }
+
 function safe_(rep, from, to) { try { return sendReport(rep, from, to); } catch (e) { Logger.log(rep + ' failed: ' + e.message); log_(rep, to ? from + '..' + to : from, null, 'FAILED', e.message); return 'failed'; } }
 
 // ---------- timers ----------
