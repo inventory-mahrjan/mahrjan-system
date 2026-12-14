@@ -1464,14 +1464,16 @@ function vQtyMail(){ if (!['ADMIN','VIEWER'].includes(S.me?.role)) S.qsm = 'page
   const bind = () => $('#qsm')?.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { S.qsm = b.dataset.m; view(); });
   if (m === 'page' && S.brs.length > 1) { $('#v').innerHTML = `<div style="margin:0 0 10px">${seg}</div><div class="card"><p class="muted">This page works for one company at a time. Untick Al Quoz or Ajman in Company.</p></div>`; bind(); return; }
   if (m === 'page') { vOld('QtySalesView'); const h = document.createElement('div'); h.style.margin = '0 0 10px'; h.innerHTML = seg; $('#v').prepend(h); bind(); return; }
-  if (m === 'mtd') return vCtnSum({ from: S.date.slice(0, 8) + '01', seg, units: [...new Set(S.brs.map(id => S.branches.find(b => b.id === id)?.code === 'MGT' ? 'AJMAN' : 'AL QUOZ'))].sort().reverse() }).then(bind);
+  if (m === 'mtd') return vCtnSum({ mtd: true, seg, units: [...new Set(S.brs.map(id => S.branches.find(b => b.id === id)?.code === 'MGT' ? 'AJMAN' : 'AL QUOZ'))].sort().reverse() }).then(bind);
   vMailRep('SALES_QTY', S.date, S.date, seg).then(bind);
 }
 
 // ---------- SALES SUMMARY IN CARTONS (Normal / Promotional) with monthly targets ----------
 // cartons and grouping come from the database (ctn_summary / line_ctn): BOM eggs per pack ÷ raw egg pcs per carton; raw egg unit from rate ÷ cost
 async function vCtnSum(o = {}){ const __t = S.nav; loading();
-  const from = o.from || S.from || S.date.slice(0, 8) + '01', to = S.date;
+  // Monthly qty (MTD): always 1st of the month to the latest uploaded sales date (not the date picked on other pages)
+  let to = S.date; if (o.mtd) { const l = await q(sb.from('sales_lines').select('tran_date').in('branch_id', S.brs).lte('tran_date', today()).order('tran_date', { ascending:false }).limit(1)).catch(() => []); to = l[0]?.tran_date || today(); if (__t !== S.nav) return; }
+  const from = o.mtd ? to.slice(0, 8) + '01' : (o.from || S.from || S.date.slice(0, 8) + '01');
   let D; try { D = await rpc('ctn_summary', { p_from: from, p_to: to }); } catch (e) { $('#v').innerHTML = `<div class="card"><p class="bad">${esc(e.message || e)}</p></div>`; return; }
   if (__t !== S.nav) return;
   const f2 = v => v == null || v === '' ? '' : (+v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), dash = v => +v ? f2(v) : '–', f0 = v => (+v).toLocaleString('en-US', { maximumFractionDigits: 0 });
