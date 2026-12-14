@@ -132,14 +132,18 @@
     C.retried = false; beep(true); C.msg = ''; C.v = {}; C.exp = ''; C.country = C.country || ''; render();
     setTimeout(function () { var f = root.querySelector('.q input'); if (f) f.focus(); }, 30);
   }
-  function addEntry() {
+  async function addEntry() {
     var f = C.found; if (!f) return;
     var lead = f.items[0], v = C.v || {}, tot = totalOf(f.cat, lead, v);
     if (!(tot > 0)) { C.msg = 'Enter the quantity.'; render(); return; }
     if ((f.cat === 'TRAY' || f.cat === 'LTRAY') && num(v.qty_big) > 0 && !(lead.ppb > 0)) { C.msg = 'Pcs per box is not set for ' + nm(lead) + '. Count in pcs, or ask the office to fill it in Items & BOM.'; render(); return; }
     if (!C.shelf) { C.msg = 'Enter or scan the shelf ID first.'; render(); return; }
-    if (num(v.qty_big) >= 100 && !confirm(num(v.qty_big) + ' ' + (f.cat === 'RAW' ? 'cartons' : 'boxes') + ' of ' + nm(lead) + ' — are you sure?')) return;
-    if ((f.cat === 'RAW' || f.cat === 'FG') && !C.exp && !confirm('No expiry date entered. Add without expiry?')) return;
+    var ask = function (t, o) { return window.MJ_ASK ? window.MJ_ASK(t, o) : Promise.resolve(window.confirm(t)); };
+    if (num(v.qty_big) >= 100 && !(await ask(num(v.qty_big) + ' ' + (f.cat === 'RAW' ? 'cartons' : 'boxes') + ' of ' + nm(lead) + ' — are you sure?', { title: 'Large quantity', ok: 'Yes, add' }))) return;
+    // raw egg and finished goods: expiry and origin are expected; ask before adding without them
+    var miss = (f.cat === 'RAW' || f.cat === 'FG') ? [!C.exp ? 'expiry date' : '', !String(C.country || '').trim() ? 'origin' : ''].filter(String) : [];
+    if (miss.length && !(await ask('No ' + miss.join(' and ') + ' entered. Add without ' + (miss.length > 1 ? 'them' : miss[0] === 'origin' ? 'origin' : 'expiry') + '?', { title: 'Missing ' + miss.join(' and '), ok: 'Add anyway' }))) return;
+    if (C.found !== f) return;
     var no = D.lines.reduce(function (m, l) { return Math.max(m, l.entry_no || 0); }, 0) + 1, pair = f.cat === 'LTRAY' ? 'P' + Date.now() : null, at = new Date().toISOString();
     f.items.forEach(function (it, k) {
       var u = units(f.cat, it), t = f.cat === 'LTRAY' && k > 0 ? tot : totalOf(f.cat, it, v);
@@ -150,8 +154,8 @@
     });
     store(V.id, D); C.found = null; C.v = {}; C.msg = '✓ Added ' + f.items.map(nm).join(' + ') + ' · ' + tot; render(); setTimeout(focusScan, 30);
   }
-  function undo(no) { var l = D.lines.find(function (x) { return x.entry_no === no; }); if (!l) return;
-    if (!confirm('Remove ' + nm(itemsBy(l.item_id)) + ' · ' + l.total_qty + '?')) return;
+  async function undo(no) { var l = D.lines.find(function (x) { return x.entry_no === no; }); if (!l) return;
+    if (!(await (window.MJ_ASK ? window.MJ_ASK('Remove ' + nm(itemsBy(l.item_id)) + ' · ' + l.total_qty + '?', { title: 'Remove entry', ok: 'Yes, remove', danger: true }) : Promise.resolve(window.confirm('Remove ' + nm(itemsBy(l.item_id)) + ' · ' + l.total_qty + '?'))))) return;
     D.lines = D.lines.filter(function (x) { return x.entry_no !== no && !(l.pair_key && x.pair_key === l.pair_key); }); store(V.id, D); render(); }
   // country / expiry lists for the scanned item: from the previous stock count and production issues (sc_expiry_hints)
   function rawOf(f) { if (!f) return null; var it = f.items[0]; if (f.cat === 'RAW') return it; var r = D.bom.filter(function (b) { return b.fg === it.id; }).map(function (b) { return itemsBy(b.m); }).find(function (m) { return m && m.t === 'RAW_EGG'; }); return r || null; }
