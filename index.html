@@ -707,12 +707,17 @@ async function vWarehouse(){ const __t = S.nav;
     </table></div>` : '<p class="muted">No batches for this work date.</p>'}</div><div id="wl"></div>`;
   $('#v').querySelectorAll('[data-b]').forEach(btn => btn.onclick = async () => {
     const b = bs.find(x => x.id === +btn.dataset.b), L = await q(sb.from('wh_lines').select('*').eq('batch_id', b.id).order('id'));
-    $('#wl').innerHTML = `<div class="card"><h3>${esc(b.batch_no)} — lines</h3><div class="tw"><table>
+    // lines open in a popup window (same style as the invoice popup)
+    const dlg = document.createElement('dialog'); dlg.className = 'udlg'; dlg.style.cssText = 'max-width:1320px;width:96vw';
+    dlg.innerHTML = `<div class="row" style="justify-content:space-between;margin:0 0 4px"><h3 style="margin:0">${esc(b.batch_no)} — lines</h3><button id="dclose">Close</button></div>
+      <p class="muted" style="margin:0 0 10px">${esc(b.process||'')} · ${esc(b.work_date||'')} · ${esc(b.shift||'')} · ${esc(b.status||'')} · ${L.length} line${L.length===1?'':'s'}</p><div class="tw"><table>
       <tr><th>Slip</th><th>Issue</th><th class="l">Line</th><th class="l">For product</th><th class="l">Item</th><th>Qty</th><th>Egg pcs</th><th>Calculated</th><th>Difference</th><th class="l">Reason</th><th>EXP</th><th class="l">Origin</th></tr>
       ${L.map(l => `<tr><td>${b.batch_no}-${l.slip}</td><td>${l.slip==='I1'?((l.issue_no||1)>1?'Additional '+((l.issue_no||1)-1):'Original'):''}</td><td class="l">${esc(l.line_type)}</td><td class="l">${esc(item(l.for_item_id).short_name||item(l.for_item_id).name||'')}</td>
         <td class="l">${esc(item(l.item_id).short_name||item(l.item_id).name)}</td><td>${num(l.qty)}</td><td>${num(l.egg_pcs)||''}</td><td>${l.calculated!=null?num(l.calculated):''}</td>
         <td class="${num(l.difference)?'bad':''}">${l.difference!=null?num(l.difference):''}</td><td class="l">${esc(l.reason||'')}</td><td>${l.exp_date||''}</td><td class="l">${esc(l.origin||'')}</td></tr>`).join('')}
-    </table></div>${b.cancel_reason?`<p class="muted">Cancelled: ${esc(b.cancel_reason)}</p>`:''}</div>`;
+    </table></div>${b.cancel_reason?`<p class="muted">Cancelled: ${esc(b.cancel_reason)}</p>`:''}`;
+    document.body.append(dlg); dlg.querySelector('#dclose').onclick = () => dlg.close(); dlg.addEventListener('close', () => dlg.remove());
+    dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); dlg.showModal();
   });
   // edit an open batch: change the qty of any issued line or remove it; logged in wh_issue_edits
   $('#v').querySelectorAll('[data-ed]').forEach(btn => btn.onclick = async () => {
