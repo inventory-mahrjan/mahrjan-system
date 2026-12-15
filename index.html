@@ -335,7 +335,7 @@ function tabsFor(){
   if (canV('days')) t.push(['vr','Vehicle report','Salesman']);
   if (canV('sa')) t.push(['cl','Customer list','Customer'], ['cov','Customer overview','Customer'], ['cdu','Duplicates','Customer']);
   G('Reports', ['se','Short & excess'], ['wo','Salesman return'], ['qs','Qty by salesman']);
-  if (canV('qs') && ['ADMIN','VIEWER'].includes(S.me?.role)) t.push(['rvl','Van load','Reports'], ['rsd','Sales & damage','Reports'], ['rgr','GRV vs damage','Reports'], ['rvs','Visit status','Reports'], ['rex','Expiry (salesman)','Reports']);
+  if (canV('qs') && ['ADMIN','VIEWER'].includes(S.me?.role)) t.push(['rvl','Van load','Reports'], ['rsd','Sales & damage','Reports'], ['rdi','Deleted invoices','Reports'], ['rgr','GRV vs damage','Reports'], ['rvs','Visit status','Reports'], ['rex','Expiry (salesman)','Reports']);
   if (canV('wh')) t.push(['px','Production expiry (30 days)','Reports']);
   if (canV('wh')) t.push(['whr','Warehouse report','Reports']);
   G('Analysis', ['sa','Sales analysis'], ['lr','Loading & return'], ['vl','Van log'], ['co','Collections'], ['ex','Expenses']);
@@ -414,7 +414,7 @@ const GICON = (() => { const sv = p => `<svg viewBox="0 0 24 24" width="22" heig
     More: sv('<path d="M4 7h16M4 12h16M4 17h16"/>'), Out: sv('<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>') }; })();
 // page entry animation: only when a page opens or its date / company changes, not while the user types or clicks in it
 ['input','change','click'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('#v')) $('#v')?.classList.remove('an'); }, true));
-function view(){ S.nav = (S.nav || 0) + 1; $('#v')?.classList.add('an'); clearCache(); if (S.brs.length > 1 && ['wh','ite','pc','se','wo','whr','dd','sri'].includes(S.tab)) { $('#v').innerHTML = '<div class="card"><p class="muted">This page works for one company at a time. Untick Al Quoz or Ajman in Company.</p></div>'; return; } ({ load:vLoading, ret:vReturn, days:vDays, oe:vOffice, imp:vImport, sri:vStockReport, req:vRequirement, wh:vWarehouse, ite:vItrade, sc:vStock, scs:vCtnSum, tgt:vTargets, ov:vOverview, dd:()=>vOld('VanDayView'), whr:()=>vOld('WarehouseView'), ds:vSheets, pc:vPetty, se:()=>vOld('ShortExcessView'), wo:()=>vOld('WriteOffView'), qs:vQtyMail, rvl:()=>vMailRep('VAN_LOAD', S.date, S.date), rsd:()=>vMailRep('DAMAGE', S.date, S.date), rgr:()=>vMailRep('GRV', S.date, S.date), rvs:()=>vMailRep('VISIT', S.date, S.date), rex:()=>vMailRep('EXPIRY', S.from, S.date), vr:vVehicle, px:vProdExp, so:vSalesman, wd:vWhDash, cl:vCustList, cov:vCustOv, cdu:vCustDup, sa:vAnalysis, lr:vLoadRet, vl:vVanLog, co:vCollections, ex:vExpenses, stf:vStaff, em:vEmail, set:vSettings, itm:vItems, dc:vCheck, acc:vAccess, none:() => $('#v').innerHTML = '<div class="card"><p class="muted">Your role has no pages yet. Ask the admin to give access in Role access.</p></div>' })[S.tab](); }
+function view(){ S.nav = (S.nav || 0) + 1; $('#v')?.classList.add('an'); clearCache(); if (S.brs.length > 1 && ['wh','ite','pc','se','wo','whr','dd','sri'].includes(S.tab)) { $('#v').innerHTML = '<div class="card"><p class="muted">This page works for one company at a time. Untick Al Quoz or Ajman in Company.</p></div>'; return; } ({ load:vLoading, ret:vReturn, days:vDays, oe:vOffice, imp:vImport, sri:vStockReport, req:vRequirement, wh:vWarehouse, ite:vItrade, sc:vStock, scs:vCtnSum, tgt:vTargets, ov:vOverview, dd:()=>vOld('VanDayView'), whr:()=>vOld('WarehouseView'), ds:vSheets, pc:vPetty, se:()=>vOld('ShortExcessView'), wo:()=>vOld('WriteOffView'), qs:vQtyMail, rvl:()=>vMailRep('VAN_LOAD', S.date, S.date), rsd:()=>vMailRep('DAMAGE', S.date, S.date), rdi:vDeleted, rgr:()=>vMailRep('GRV', S.date, S.date), rvs:()=>vMailRep('VISIT', S.date, S.date), rex:()=>vMailRep('EXPIRY', S.from, S.date), vr:vVehicle, px:vProdExp, so:vSalesman, wd:vWhDash, cl:vCustList, cov:vCustOv, cdu:vCustDup, sa:vAnalysis, lr:vLoadRet, vl:vVanLog, co:vCollections, ex:vExpenses, stf:vStaff, em:vEmail, set:vSettings, itm:vItems, dc:vCheck, acc:vAccess, none:() => $('#v').innerHTML = '<div class="card"><p class="muted">Your role has no pages yet. Ask the admin to give access in Role access.</p></div>' })[S.tab](); }
 
 const salesmen = () => S.staff.filter(s => s.role === 'SALESMAN' && s.active && S.brs.includes(s.branch_id));
 const smOptions = sel => salesmen().map(s => `<option value="${s.id}" ${s.id==sel?'selected':''}>${esc(s.name)}</option>`).join('');
@@ -1156,7 +1156,7 @@ async function vItrade(){ const __t = S.nav;
 // =====================================================================
 // REPORTS & ANALYSIS (read-only; all from Supabase, live)
 // =====================================================================
-const RANGE = new Set(['ov','se','wo','qs','sa','lr','vl','co','ex','rex','vr','so','wd','cov','scs']);
+const RANGE = new Set(['ov','se','wo','qs','sa','lr','vl','co','ex','rex','rdi','vr','so','wd','cov','scs']);
 const smNm = id => S.staff.find(s => s.id === id)?.name || '';
 const iNm = id => { const it = item(id); return it.short_name || it.name || '#' + id; };
 const ord = id => item(id).display_order || 0;
@@ -1586,6 +1586,60 @@ async function vVehicle(){ const __t = S.nav; loading();
       <td style="${r.gap != null && r.gap > 15 ? 'background:#fde8e4;color:#b4412f;font-weight:700' : r.gap != null && r.gap < 0 ? 'color:#b26a00;font-weight:700' : ''}">${r.gap ?? (r.miss ? '<span class="bad">km missing</span>' : '')}</td><td>${r.run ?? ''}</td></tr>`).join('') || `<tr><td colspan="11" class="muted">No van days in this period.</td></tr>`}</tbody></table></div>
     <p class="muted" style="font-size:12px;margin-top:8px">Gap = next loading km − unloading km. A negative gap means the km entered at the next loading is lower than at unloading (check the entry).</p></div>`;
   bindTools('Vehicle report', [['Vehicle km', cols, rows.map(r => ({ ...r, d:fmtD(r.d), nd:r.nd ? fmtD(r.nd) : '' }))]]);
+}
+// ---------- DELETED INVOICES: invoices on the delete list (left out of sales), with filters salesman / type, period From–To ----------
+async function vDeleted(){ const __t = S.nav; loading();
+  const [L, Dl] = await Promise.all([
+    fetchAll(() => sb.from('sales_lines').select('tran_date,invoice_no,line_no,tran_type,sales_executive,itrade_user,salesman_id,customer_code,customer_name,item_code,item_name,unit,qty,rate,net,vat,net_incl_vat,branch_id')
+      .in('branch_id', S.brs).eq('cancel_reason', 'DELETE LIST').gte('tran_date', S.from).lte('tran_date', S.date).order('tran_date').order('invoice_no').order('line_no')),
+    fetchAll(() => sb.from('sales_deletes').select('branch_id,del_date,invoice,user_name,created_at').in('branch_id', S.brs).order('del_date'))]);
+  if (__t !== S.nav) return;
+  const key = v => String(v || '').toUpperCase().replace(/\s+/g, '');
+  const delOf = (b, inv) => { const k = key(inv); return Dl.find(d => d.branch_id === b && (key(d.invoice) === k || k.endsWith(key(d.invoice)))); };
+  const inv = {}; L.forEach(l => { const k = l.branch_id + '|' + l.invoice_no; const o = inv[k] = inv[k] || { b:l.branch_id, inv:l.invoice_no, d:l.tran_date, type:l.tran_type, smId:l.salesman_id, sm:smNm(l.salesman_id) || l.sales_executive || l.itrade_user || '', cu:[l.customer_code, l.customer_name].filter(Boolean).join(' · '), lines:[], ex:0, vat:0, inc:0 };
+    o.lines.push(l); o.ex += num(l.net); o.vat += num(l.vat); o.inc += num(l.net_incl_vat); });
+  const all = Object.values(inv).map(o => { const d = delOf(o.b, o.inv); return { ...o, dd:d?.del_date || '', by:d?.user_name || '', n:o.lines.length }; });
+  const used = new Set(all.map(o => { const d = delOf(o.b, o.inv); return d ? d.branch_id + '|' + d.invoice : ''; }));
+  const miss = Dl.filter(d => d.del_date >= S.from && d.del_date <= S.date && !used.has(d.branch_id + '|' + d.invoice));
+  const F = S.delF = S.delF || { sm:'', type:'' };
+  const sms = [...new Set(all.map(o => o.sm))].filter(Boolean).sort(), types = [...new Set(all.map(o => o.type))].filter(Boolean).sort();
+  const draw = () => {
+    const rows = all.filter(o => (!F.sm || o.sm === F.sm) && (!F.type || o.type === F.type)).sort((a, b) => a.sm.localeCompare(b.sm) || a.d.localeCompare(b.d) || String(a.inv).localeCompare(String(b.inv)));
+    const T = rows.reduce((a, o) => (a.ex += o.ex, a.vat += o.vat, a.inc += o.inc, a), { ex:0, vat:0, inc:0 });
+    const groups = {}; rows.forEach(o => (groups[o.sm || '—'] = groups[o.sm || '—'] || []).push(o));
+    const card = (l, v) => `<div style="flex:1;min-width:170px;border:1px solid var(--line);border-radius:10px;padding:10px 14px"><div class="muted" style="font-size:12px">${l}</div><div style="font-size:20px;font-weight:700;margin-top:2px">${v}</div></div>`;
+    const tr = o => `<tr><td class="l">${fmtD(o.dd)}</td><td class="l"><a href="#" data-inv="${esc(o.b + '|' + o.inv)}"><b>${esc(o.inv)}</b></a></td><td class="l">${fmtD(o.d)}</td><td class="l">${esc(o.sm)}</td><td class="l">${esc(o.cu)}</td><td>${esc(o.type || '')}</td><td>${o.n}</td><td>${money(o.ex)}</td><td>${money(o.vat)}</td><td>${money(o.inc)}</td><td class="l">${esc(o.by)}</td></tr>`;
+    const sub = (l, R, cls) => { const t = R.reduce((a, o) => (a.ex += o.ex, a.vat += o.vat, a.inc += o.inc, a), { ex:0, vat:0, inc:0 });
+      return `<tr style="font-weight:700;background:${cls === 'g' ? '#e3efe7' : '#f3f6f4'}"><td class="l" colspan="6">${esc(l)}</td><td>${R.length} inv</td><td>${money(t.ex)}</td><td>${money(t.vat)}</td><td>${money(t.inc)}</td><td></td></tr>`; };
+    $('#v').innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"><div><h3 style="margin:0">Deleted invoices</h3>
+      <p class="muted" style="margin:4px 0 0">Invoices on the delete list (not counted in sales) · invoice date ${fmtD(S.from)} to ${fmtD(S.date)}</p></div>${tools()}</div>
+      <div class="row noprint" style="gap:10px;margin:12px 0 0;flex-wrap:wrap;align-items:center">
+        <label>Salesman <select id="dsm"><option value="">All salesmen</option>${sms.map(n => `<option ${n === F.sm ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+        <label>Type <select id="dty"><option value="">All types</option>${types.map(n => `<option ${n === F.type ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+        <span class="muted" style="font-size:12px">Date: use From – To at the top</span></div>
+      <div class="row" style="gap:10px;margin:12px 0;flex-wrap:wrap">${card('Invoices deleted', rows.length)}${card('Value excl. VAT', 'AED ' + money(T.ex))}${card('Value incl. VAT', 'AED ' + money(T.inc))}${card('On delete list, not in I Trade import', miss.length)}</div>
+      <div class="table-scroll"><table><thead><tr><th class="l">Delete date</th><th class="l">Invoice no</th><th class="l">Invoice date</th><th class="l">Salesman</th><th class="l">Customer</th><th>Type</th><th>Items</th><th>Value excl. VAT</th><th>VAT</th><th>Value incl. VAT</th><th class="l">Deleted by</th></tr></thead><tbody>
+      ${Object.entries(groups).map(([g, R]) => R.map(tr).join('') + sub(g + ' SUB TOTAL', R)).join('') + (rows.length ? sub('GRAND TOTAL', rows, 'g') : `<tr><td colspan="11" class="muted">No deleted invoices for this period.</td></tr>`)}
+      </tbody></table></div>
+      ${miss.length ? `<h4 style="margin:18px 0 6px">On the delete list, not in the I Trade import <span class="muted" style="font-weight:400">· ${miss.length}</span></h4>
+      <div class="table-scroll"><table><thead><tr><th class="l">Delete date</th><th class="l">Invoice no</th><th class="l">Company</th><th class="l">Deleted by</th></tr></thead><tbody>
+      ${miss.map(d => `<tr><td class="l">${fmtD(d.del_date)}</td><td class="l"><b>${esc(d.invoice)}</b></td><td class="l">${d.branch_id === 2 ? 'Ajman' : 'Al Quoz'}</td><td class="l">${esc(d.user_name || '')}</td></tr>`).join('')}</tbody></table></div>` : ''}</div>`;
+    $('#dsm').onchange = e => { F.sm = e.target.value; draw(); }; $('#dty').onchange = e => { F.type = e.target.value; draw(); };
+    $('#v').querySelectorAll('a[data-inv]').forEach(a => a.onclick = e => { e.preventDefault(); const o = all.find(x => x.b + '|' + x.inv === a.dataset.inv); if (!o) return;
+      const dlg = document.createElement('dialog'); dlg.className = 'udlg'; dlg.style.cssText = 'max-width:1000px;width:94vw';
+      dlg.innerHTML = `<div class="row" style="justify-content:space-between;margin:0 0 4px"><h3 style="margin:0">${esc(o.inv)} — lines</h3><button id="dclose">Close</button></div>
+        <p class="muted" style="margin:0 0 10px">${fmtD(o.d)} · ${esc(o.sm)} · ${esc(o.cu)} · ${esc(o.type || '')}${o.dd ? ' · deleted ' + fmtD(o.dd) : ''}${o.by ? ' by ' + esc(o.by) : ''}</p>
+        <div class="tw"><table><tr><th class="l">Item code</th><th class="l">Item</th><th>Unit</th><th>Qty</th><th>Rate</th><th>Value excl. VAT</th><th>VAT</th><th>Value incl. VAT</th></tr>
+        ${o.lines.map(l => `<tr><td class="l">${esc(l.item_code || '')}</td><td class="l">${esc(l.item_name || '')}</td><td>${esc(l.unit || '')}</td><td>${num(l.qty)}</td><td>${money(l.rate)}</td><td>${money(l.net)}</td><td>${money(l.vat)}</td><td>${money(l.net_incl_vat)}</td></tr>`).join('')}
+        <tr style="font-weight:700;background:#e3efe7"><td class="l" colspan="5">TOTAL</td><td>${money(o.ex)}</td><td>${money(o.vat)}</td><td>${money(o.inc)}</td></tr></table></div>`;
+      document.body.append(dlg); dlg.querySelector('#dclose').onclick = () => dlg.close(); dlg.addEventListener('close', () => dlg.remove());
+      dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); }); dlg.showModal(); });
+    const cols = [{k:'dd',l:'Delete date'},{k:'inv',l:'Invoice no'},{k:'d',l:'Invoice date'},{k:'sm',l:'Salesman'},{k:'cu',l:'Customer'},{k:'type',l:'Type'},{k:'n',l:'Items'},{k:'ex',l:'Value excl VAT'},{k:'vat',l:'VAT'},{k:'inc',l:'Value incl VAT'},{k:'by',l:'Deleted by'}];
+    const lc = [{k:'inv',l:'Invoice no'},{k:'d',l:'Invoice date'},{k:'sm',l:'Salesman'},{k:'item_code',l:'Item code'},{k:'item_name',l:'Item'},{k:'unit',l:'Unit'},{k:'qty',l:'Qty'},{k:'rate',l:'Rate'},{k:'net',l:'Value excl VAT'},{k:'vat',l:'VAT'},{k:'net_incl_vat',l:'Value incl VAT'}];
+    bindTools('Deleted invoices ' + fmtD(S.from) + ' to ' + fmtD(S.date), [['Deleted invoices', cols, rows.map(o => ({ ...o, dd:o.dd ? fmtD(o.dd) : '', d:fmtD(o.d), ex:+o.ex.toFixed(2), vat:+o.vat.toFixed(2), inc:+o.inc.toFixed(2) }))],
+      ['Lines', lc, rows.flatMap(o => o.lines.map(l => ({ ...l, inv:o.inv, d:fmtD(o.d), sm:o.sm, qty:num(l.qty), rate:num(l.rate), net:num(l.net), vat:num(l.vat), net_incl_vat:num(l.net_incl_vat) })))]]);
+  };
+  draw();
 }
 // ---------- PRODUCTION: finished goods expiring in the next 30 days (by the raw egg exp date entered at production issue) ----------
 async function vProdExp(){ const __t = S.nav; loading();
