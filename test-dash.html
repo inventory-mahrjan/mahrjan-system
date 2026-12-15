@@ -1491,7 +1491,7 @@ async function vDash2(){ const __t = S.nav; loading();
     .nd2 .lg{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:7px 0}.nd2 .lg span{width:11px;height:11px;border-radius:50%;flex:none}.nd2 .lg b{margin-left:auto}
     .nd2 .ins{background:#f4faf5;border-color:#cfe5d5}.nd2 .ins ul{margin:0;padding:0;list-style:none}.nd2 .ins li{display:flex;gap:9px;margin:7px 0;font-size:13px}.nd2 .ins li i{flex:none;width:12px;height:12px;border-radius:50%;margin-top:3px}
     @media (max-width:1100px){.nd2 .g{grid-template-columns:1fr!important}}</style>
-  <div class="nd2"><div class="hd"><img src="mahrjan-logo.jpeg" alt=""><div><h2>Mahrjan Sales Performance Dashboard</h2><div class="mu" style="font-size:12.5px">Mahrjan General Trading LLC · ${S.brs.length > 1 ? 'Al Quoz &amp; Ajman' : esc(BRN[S.brs[0]] || '')} · ${fmtD(S.from)} – ${fmtD(cTo)} · ${lastD ? 'sales data to <b>' + fmtD(lastD) + '</b>' : 'no sales imported for these dates'} · compared with the same dates in ${pS}</div></div><div style="margin-left:auto">${tools()}</div></div>
+  <div class="nd2"><div class="hd"><img src="mahrjan-logo.jpeg" alt=""><div><h2>Mahrjan Sales Performance Dashboard</h2><div class="mu" style="font-size:12.5px">Mahrjan General Trading LLC · ${S.brs.length > 1 ? 'Al Quoz &amp; Ajman' : esc(BRN[S.brs[0]] || '')} · ${fmtD(S.from)} – ${fmtD(cTo)} · ${lastD ? 'sales data to <b>' + fmtD(lastD) + '</b>' : 'no sales imported for these dates'} · compared with the same dates in ${pS}</div></div><div style="margin-left:auto">${tools('<button id="d2pdf">Download PDF</button>')}</div></div>
     <div class="g" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${kpis}</div>
     <div class="g" style="grid-template-columns:2.1fr 1fr"><div class="c"><h3>Daily net sales<small><span style="color:#1f7a45">■</span> ${fmtD(S.from).slice(3)} ${P ? `&nbsp; <span style="color:#E0A800">- - ●</span> Same dates ${pS}` : ''} &nbsp; <span style="color:#C0392B">┈</span> Average per day · AED</small></h3>${trend}</div>
       <div class="c"><h3>${isMTD ? 'Month-end outlook' : 'Period summary'}<small>${isMTD ? 'at current daily rate' : ''}</small></h3>${outlook}</div></div>
@@ -1511,6 +1511,19 @@ async function vDash2(){ const __t = S.nav; loading();
           ${P ? `<div class="mu" style="font-size:11px">${pS} same dates: credit ${P.credP.toFixed(1)}% · cash ${(100 - P.credP).toFixed(1)}%</div>` : ''}</div></div></div></div>
       <div class="c ins"><h3>Key insights<small>auto-checked</small></h3><ul>${ins.join('') || '<li><i style="background:#1f7a45"></i>No sales for these dates.</li>'}</ul></div></div>
     <div class="mu" style="font-size:11px">Net = billed sales incl. VAT − returns · Returns % = returns ÷ billed · Margin = profit ÷ net · Visit = one customer billed on one day · Comparison: ${fmtD(pFrom)} – ${fmtD(pTo)} · Amounts in AED incl. VAT</div></div>`;
+  // Download PDF: the dashboard as one landscape A4 page (libraries load only when the button is pressed)
+  const lib = src => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = () => no(new Error('Could not load ' + src)); document.head.append(t); });
+  $('#d2pdf').onclick = async () => { const bt = $('#d2pdf'), el = $('#v .nd2'); if (!el) return; bt.disabled = true; bt.textContent = 'Preparing PDF…';
+    try { await lib('vendor/html2canvas-1.4.1.min.js'); await lib('vendor/jspdf-2.5.2.umd.min.js');
+      el.querySelectorAll('.noprint').forEach(x => x.style.visibility = 'hidden');
+      const cv = await window.html2canvas(el, { scale:2, backgroundColor:'#ffffff', useCORS:true, windowWidth:Math.max(1400, el.scrollWidth) });
+      el.querySelectorAll('.noprint').forEach(x => x.style.visibility = '');
+      const pdf = new window.jspdf.jsPDF({ orientation:'landscape', unit:'mm', format:'a4' }), pw = 297, ph = 210, m = 6;
+      const r = Math.min((pw - 2 * m) / cv.width, (ph - 2 * m) / cv.height), w = cv.width * r, h = cv.height * r;
+      pdf.addImage(cv.toDataURL('image/jpeg', .92), 'JPEG', (pw - w) / 2, m, w, h);
+      pdf.save('Mahrjan Sales Dashboard ' + fmtD(S.from) + ' to ' + fmtD(cTo) + '.pdf');
+    } catch (e) { el.querySelectorAll('.noprint').forEach(x => x.style.visibility = ''); alert('PDF not created: ' + (e.message || e)); }
+    bt.disabled = false; bt.textContent = 'Download PDF'; };
   bindTools('Sales dashboard', () => [
     ['Salesmen', [{k:'name',l:'Salesman'},{k:'bt',l:'Company'},{k:'tot',l:'Total billed'},{k:'ret',l:'Returns'},{k:'net',l:'Net sales'},{k:'rp',l:'Returns %'},{k:'pr',l:'Profit'},{k:'mg',l:'Margin %'},{k:'vs',l:'vs ' + pS + ' %'}],
       sm.map(o => ({ ...o, tot:+o.tot.toFixed(2), ret:+o.ret.toFixed(2), net:+o.net.toFixed(2), pr:+o.pr.toFixed(2), rp:+o.rp.toFixed(1), mg:+o.mg.toFixed(1), vs:o.vs == null ? '' : +o.vs.toFixed(1) }))],
