@@ -55,8 +55,12 @@
     } catch (e) { err = navigator.onLine ? (e.message || String(e)) : 'Offline — showing batches saved on this device.'; }
     busy = false; render();
   }
+  // only the last 7 days: older batches are not shown, and older unposted counts are removed from this device
+  function cutoff() { var d = new Date(Date.now() + 4 * 3600000 - 7 * 864e5); return d.toISOString().slice(0, 10); }   // Dubai date 7 days ago
   function vList() {
-    var ids = localIds(), all = LIST.slice();
+    var cut = cutoff();
+    localIds().forEach(function (id) { var d = load(id); if (d && d.batch && String(d.batch.date || '') < cut) drop(id); });
+    var ids = localIds(), all = LIST.filter(function (b) { return String(b.count_date || '') >= cut; });
     ids.forEach(function (id) { if (!all.some(function (b) { return b.id === id; })) { var d = load(id); if (d) all.push({ id: id, batch_no: d.batch.no, count_date: d.batch.date, count_type: d.batch.type, categories: d.batch.categories, status: 'DOWNLOADED', local: true }); } });
     var h = '<div class="lbl">STOCK COUNT BATCHES</div>';
     if (busy && !all.length) h += '<div class="card mut">Loading…</div>';
