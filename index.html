@@ -236,7 +236,7 @@
 <script>/* loading % : counts database requests in flight; bar on top + "Loading… NN%" */
 (function(){var S=0,D=0,P=0,bar,lab,t;function ui(){if(!bar){bar=document.createElement('div');bar.style.cssText='position:fixed;top:0;left:0;height:3px;background:#1B4332;z-index:9999;transition:width .2s;width:0';lab=document.createElement('div');lab.style.cssText='position:fixed;top:8px;right:12px;z-index:9999;background:#1B4332;color:#fff;font:600 12px system-ui;padding:3px 9px;border-radius:10px';document.body.appendChild(bar);document.body.appendChild(lab);}var on=S>D;bar.style.width=(on?P:100)+'%';bar.style.opacity=lab.style.opacity=on?1:0;lab.textContent='Loading… '+P+'%';document.querySelectorAll('.mjpct').forEach(function(e){e.textContent=P+'%';});}
 function step(){P=Math.max(P,Math.min(99,Math.round(D/Math.max(S,1)*100)));if(S===D){P=100;clearTimeout(t);t=setTimeout(function(){if(S===D){S=D=P=0;}},400);}if(document.body)ui();}
-var F=window.fetch;window.fetch=function(u){var sup=/supabase\.co/.test(String(u&&u.url||u));if(!sup)return F.apply(this,arguments);if(S===D){S=D=P=0;}S++;step();var r=F.apply(this,arguments);r.then(function(){D++;step();},function(){D++;step();});return r;};})();</script><script>window.MJ_AUTH_KEY = 'sb-xhndwjkqfqmmpfcglqzu-auth-token';</script><script src="mj-bridge.js?v=38"></script><script src="old-sheets.js?v=13"></script><script src="old-views.js?v=14"></script>
+var F=window.fetch;window.fetch=function(u){var sup=/supabase\.co/.test(String(u&&u.url||u));if(!sup)return F.apply(this,arguments);if(S===D){S=D=P=0;}S++;step();var r=F.apply(this,arguments);r.then(function(){D++;step();},function(){D++;step();});return r;};})();</script><script>window.MJ_AUTH_KEY = 'sb-xhndwjkqfqmmpfcglqzu-auth-token';</script><script src="mj-bridge.js?v=39"></script><script src="old-sheets.js?v=13"></script><script src="old-views.js?v=15"></script>
 <script type="module">
 import { createClient } from './vendor/supabase-2.119.2.esm.js';
 
@@ -706,6 +706,27 @@ async function vWarehouse(){ const __t = S.nav;
         <td>${b.broken_pcs!=null?num(b.broken_pcs):''}</td><td>${b.waste_pcs!=null?num(b.waste_pcs):''}</td><td class="${num(b.egg_diff)?'bad':''}">${b.egg_diff!=null?num(b.egg_diff):''}</td>
         <td>${b.hours!=null?num(b.hours):''}</td><td>${b.output_per_staff_hour!=null?num(b.output_per_staff_hour):''}</td><td style="white-space:nowrap"><button data-b="${b.id}">Lines</button>${b.status==='ISSUED'&&canE('wh')?` <button class="p" data-add="${b.id}">Add material</button> <button data-ed="${b.id}">Edit</button>`:''}</td></tr>`).join('')}
     </table></div>` : '<p class="muted">No batches for this work date.</p>'}</div><div id="wl"></div>`;
+  // repacking of this work date (good eggs from cleaning packed again) — list with a Lines popup
+  (async () => { try { const R = await q(sb.from('wh_repack').select('*').eq('branch_id', S.br).eq('work_date', S.date).eq('status', 'POSTED').order('id'));
+    const RL = R.length ? await q(sb.from('wh_repack_lines').select('*').in('repack_id', R.map(r => r.id)).order('line_no')) : [];
+    if (__t !== S.nav) return; const box = document.createElement('div'); box.className = 'card';
+    box.innerHTML = `<h3>Repacking — work date ${S.date}</h3>${R.length ? `<div class="tw"><table>
+      <tr><th class="l">Repack no</th><th>Shift</th><th class="l">Packing staff</th><th class="l">Supervisor</th><th>Lines</th><th>Packets</th><th>Eggs</th><th class="l">Remarks</th><th></th></tr>
+      ${R.map(r => { const L = RL.filter(l => l.repack_id === r.id); return `<tr><td class="l">${esc(r.repack_no)}</td><td>${r.shift}</td><td class="l">${esc((r.staff_ids||[]).map(nm).join(', '))}</td><td class="l">${esc(nm(r.duty_by))}</td>
+        <td>${L.length}</td><td>${num(r.total_packs)}</td><td>${num(r.total_eggs)}</td><td class="l">${esc(L.map(l => l.remarks).filter(Boolean).join(' · '))}</td><td><button data-rp="${r.id}">Lines</button></td></tr>`; }).join('')}
+      <tr style="font-weight:700"><td class="l" colspan="5">TOTAL · ${R.length} entr${R.length === 1 ? 'y' : 'ies'}</td><td>${R.reduce((a, r) => a + num(r.total_packs), 0)}</td><td>${R.reduce((a, r) => a + num(r.total_eggs), 0)}</td><td colspan="2"></td></tr>
+    </table></div>` : '<p class="muted">No repacking for this work date.</p>'}`;
+    $('#wl')?.before(box);
+    box.querySelectorAll('[data-rp]').forEach(btn => btn.onclick = () => { const r = R.find(x => x.id === +btn.dataset.rp), L = RL.filter(l => l.repack_id === r.id);
+      const dlg = document.createElement('dialog'); dlg.className = 'udlg'; dlg.style.cssText = 'max-width:1100px;width:96vw';
+      dlg.innerHTML = `<div class="row" style="justify-content:space-between;margin:0 0 4px"><h3 style="margin:0">${esc(r.repack_no)} — lines</h3><button id="dclose">Close</button></div>
+        <p class="muted" style="margin:0 0 10px">REPACKING · ${esc(r.work_date)} · ${esc(r.shift)} · ${esc((r.staff_ids||[]).map(nm).join(', '))} · ${L.length} line${L.length===1?'':'s'}</p><div class="tw"><table>
+        <tr><th>#</th><th class="l">Item</th><th>Packets</th><th>Eggs</th><th class="l">Country</th><th>Expiry</th><th class="l">Remarks</th></tr>
+        ${L.map(l => `<tr><td>${l.line_no}</td><td class="l">${esc(item(l.item_id).short_name||item(l.item_id).name||'')}</td><td>${num(l.packs)}</td><td>${num(l.egg_pcs)}</td><td class="l">${esc(l.origin||'')}</td><td>${l.exp_date||''}</td><td class="l">${esc(l.remarks||'')}</td></tr>`).join('')}
+        </table></div>`;
+      document.body.append(dlg); dlg.querySelector('#dclose').onclick = () => dlg.close(); dlg.addEventListener('close', () => dlg.remove());
+      dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); dlg.showModal(); });
+  } catch (e) {} })();
   $('#v').querySelectorAll('[data-b]').forEach(btn => btn.onclick = async () => {
     const b = bs.find(x => x.id === +btn.dataset.b), L = await q(sb.from('wh_lines').select('*').eq('batch_id', b.id).order('id'));
     // lines open in a popup window (same style as the invoice popup)

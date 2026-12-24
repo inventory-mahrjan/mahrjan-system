@@ -450,12 +450,23 @@
   async function whBatches(m) { var c = await sb(), from = new Date(Date.parse(shiftNow().work + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
     var B = await q(c.from('wh_batches').select('*').eq('branch_id', m.br.id).or('status.eq.ISSUED,work_date.gte.' + from).neq('status', 'CANCELLED').order('id'));
     var L = B.length ? await byIds('wh_lines', '*', 'batch_id', B.map(function (b) { return b.id; })) : []; return B.map(function (b) { return batchOut(m, b, L); }); }
+  async function whRepacks(m) {   // repacking entries of the last 7 work days (deleted ones left out)
+    try { var c = await sb(), from = new Date(Date.parse(shiftNow().work + 'T12:00:00Z') - 6 * 86400000).toISOString().slice(0, 10);
+      var R = await q(c.from('wh_repack').select('*').eq('branch_id', m.br.id).eq('status', 'POSTED').gte('work_date', from).order('id', { ascending: false }));
+      var L = R.length ? await byIds('wh_repack_lines', '*', 'repack_id', R.map(function (r) { return r.id; })) : [];
+      var nm = function (id) { return up((m.staffById[id] || {}).name || ''); };
+      var fmt = function (ts) { return ts ? new Date(new Date(ts).getTime() + TZ_OFF * 60000).toISOString().slice(0, 16).replace('T', ' ') : ''; };
+      return R.map(function (r) { return { id: r.id, no: r.repack_no, work: r.work_date, shift: r.shift, at: fmt(r.posted_at), by: nm(r.duty_by), staff: (r.staff_ids || []).map(nm), packs: num(r.total_packs), eggs: num(r.total_eggs),
+        lines: L.filter(function (l) { return l.repack_id === r.id; }).sort(function (x, y) { return x.line_no - y.line_no; }).map(function (l) { var it = m.itemById[l.item_id] || {};
+          return { code: m.code(it), name: it.name || '', k: num(l.packs), origin: l.origin || '', exp: l.exp_date || '', remarks: l.remarks || '' }; }) }; });
+    } catch (e) { return []; }
+  }
   async function whInit(m, s) {
     if (['ADMIN', 'RECEIVER', 'ACCOUNTANT'].indexOf(s.role) < 0) return { ok: false, error: 'Only admin, supervisor or accountant can use the warehouse' };
     var W = whMasters(m), sh = shiftNow(), ppl = m.staff.filter(function (x) { return x.active && (x.branch_id == null || x.branch_id === m.br.id); });
     return { ok: true, unit: m.unit, unitCode: WH_CODE[m.unit], shift: sh.shift, work: sh.work,
       supervisors: ppl.filter(function (x) { return x.role === 'ACCOUNTANT' || x.role === 'RECEIVER'; }).map(function (x) { return up(x.name); }).sort(),
-      packers: ppl.filter(function (x) { return x.role === 'PACKER'; }).map(function (x) { return up(x.name); }).sort(), fg: W.fg, raws: W.raws, batches: await whBatches(m) };
+      packers: ppl.filter(function (x) { return x.role === 'PACKER'; }).map(function (x) { return up(x.name); }).sort(), fg: W.fg, raws: W.raws, batches: await whBatches(m), repacks: await whRepacks(m) };
   }
   async function whPost(m, s, stage, p) {
     try {
@@ -479,6 +490,13 @@
         var B = await q(c.from('wh_batches').select('*').eq('id', r.batch_id)), L = await q(c.from('wh_lines').select('*').eq('batch_id', r.batch_id));
         return { ok: true, batch: batchOut(m, B[0], L) };
       }
+      if (stage === 'WH_REPACK') {   // repacking: new entry, or edit when p.id is given
+        var rl = (p.lines || []).map(function (l) { return { item_id: idOf(l.code), packs: Math.round(num(l.k)), origin: l.origin || null, exp_date: l.exp || null, remarks: l.remarks || null }; }).filter(function (l) { return l.packs > 0; });
+        if (!rl.length) throw new Error('Add at least one item.');
+        var rr = await rpc('wh_repack_save', { p_id: p.id ? +p.id : null, p_branch: m.br.id, p_duty: staffId(p.duty), p_staff: (p.staff || []).map(staffId), p_lines: rl });
+        return { ok: true, repack: rr, repacks: await whRepacks(m) };
+      }
+      if (stage === 'WH_REPACK_DEL') { await rpc('wh_repack_delete', { p_id: +p.id, p_reason: String(p.reason || '').trim() + (p.duty ? ' · ' + up(p.duty) : '') }); return { ok: true, repacks: await whRepacks(m) }; }
       if (stage === 'WH_CANCEL') {   // cancel an open batch; reason + supervisor on duty kept on the batch
         var cb = (await q(c.from('wh_batches').select('id').eq('batch_no', String(p.batch).trim())))[0]; if (!cb) throw new Error('Batch ' + p.batch + ' not found.');
         var why = String(p.reason || '').trim(); if (!why) throw new Error('Type the reason.');
@@ -851,8 +869,14 @@
     Object.keys(craw).forEach(function (k) { if (!craw[k].name) { var i = m.items.filter(function (x) { return m.code(x) === k; })[0]; craw[k].name = i ? i.name : k; } });
     var staff = {}; batches.forEach(function (b) { if (b.status !== 'CLOSED') return; var men = b.staff.split(',').map(function (x) { return x.trim(); }).filter(String), n = men.length || 1;
       men.forEach(function (mn) { var s2 = staff[mn] || (staff[mn] = { name: mn, batches: 0, hours: 0, beyond: 0, packs: 0, cleaned: 0 }); s2.batches++; s2.hours += b.hours; s2.beyond += b.beyond; if (b.process === 'PRODUCTION') s2.packs += b.packs / n; else s2.cleaned += (b.good + b.near + b.broken + b.waste) / n; }); });
+    var repack = [];   // repacking (good eggs from cleaning packed again), deleted entries left out
+    try { var Rp = await all(function () { return c.from('wh_repack').select('*').eq('branch_id', m.br.id).eq('status', 'POSTED').gte('work_date', from).lte('work_date', to).order('id'); });
+      var Rl = Rp.length ? await byIds('wh_repack_lines', '*', 'repack_id', Rp.map(function (r) { return r.id; })) : [];
+      Rp.forEach(function (r) { Rl.filter(function (l) { return l.repack_id === r.id; }).sort(function (x, y) { return x.line_no - y.line_no; }).forEach(function (l) {
+        repack.push({ no: r.repack_no, work: r.work_date, shift: r.shift, at: tm(r.posted_at), by: nm2(r.duty_by), staff: (r.staff_ids || []).map(nm2).join(', '), code: cdOf(l.item_id), name: it(l.item_id).name || '', packs: num(l.packs), eggs: num(l.egg_pcs), origin: l.origin || '', exp: l.exp_date || '', remarks: l.remarks || '' }); }); });
+    } catch (e) { repack = []; }
     var vals = function (o) { return Object.keys(o).map(function (k) { return o[k]; }); };
-    return { unit: m.br.name, from: from, to: to, batches: batches, fg: vals(fg), praw: vals(praw), pmat: vals(pmat), craw: vals(craw), cmat: vals(cmat), diffs: diffs,
+    return { unit: m.br.name, from: from, to: to, batches: batches, repack: repack, fg: vals(fg), praw: vals(praw), pmat: vals(pmat), craw: vals(craw), cmat: vals(cmat), diffs: diffs,
       staff: vals(staff).map(function (s2) { s2.hours = r2(s2.hours); s2.beyond = r2(s2.beyond); s2.packs = Math.round(s2.packs); s2.cleaned = Math.round(s2.cleaned); s2.rate = s2.hours ? Math.round(s2.packs / s2.hours * 10) / 10 : 0; return s2; }).sort(function (a, b) { return a.name < b.name ? -1 : 1; }) };
   }
   async function oVanDay(m, date) { var D = await dayData(m, date), r = await vsDay(m, D, await readReqs(m, date)); return { date: date, rows: r.day }; }
