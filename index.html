@@ -112,8 +112,8 @@
   .ceo .ct{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}.ceo .ct h3{font-size:14px;color:#0E3B26;margin:0}.ceo .ct>span{font-size:11px;color:#6b756f}
   .ceo .legend{display:flex;gap:12px;font-size:11px;color:#6b756f;flex-wrap:wrap}.ceo .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px;background:#10783B}.ceo .legend i.fcl{background:none;border-top:2px dashed #10783B;height:0}
   .ceo .cchart{width:100%;height:auto;display:block}.ceo .cchart text{font-size:10px;fill:#8a948e}
-  .ceo .t{width:100%;border-collapse:collapse;font-size:12.5px}.ceo .t th{font-size:10px;letter-spacing:.06em;color:#6b756f;text-align:right;padding:6px;border-bottom:1px solid #e3e8e5;font-weight:700;background:none;text-transform:none}
-  .ceo .t td{text-align:right;padding:7px 6px;border-bottom:1px solid #f0f3f1}.ceo .t .l{text-align:left}.ceo .t tr.tt td{border-top:1px solid #e3e8e5;border-bottom:0;font-weight:700}
+  .ceo .t{width:100%;border-collapse:collapse;font-size:12.5px}.ceo .t th{font-size:10px;letter-spacing:.06em;color:#6b756f;text-align:center;padding:6px;border-bottom:1px solid #e3e8e5;font-weight:700;background:none;text-transform:none}
+  .ceo .t td{text-align:center;padding:7px 6px;border-bottom:1px solid #f0f3f1}.ceo .t .l{text-align:left}.ceo .t tr.tt td{border-top:1px solid #e3e8e5;border-bottom:0;font-weight:700}
   .ceo .tc{table-layout:fixed}.ceo .tc td.l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ceo .tc .mini{width:44px}
   .ceo .tag{font-size:9.5px;color:#6b756f;border:1px solid #e3e8e5;border-radius:4px;padding:1px 4px;margin-left:5px}
   .ceo .bar{position:relative;height:16px;background:#f2f5f3;border-radius:3px;min-width:90px}.ceo .bar div{position:absolute;left:0;top:0;height:16px;border-radius:3px}.ceo .bar .pf{top:5px;height:6px;background:#FFCE12}
@@ -142,7 +142,7 @@
   .cosel>div label{display:flex;gap:8px;align-items:center;padding:6px 8px;font-size:14px;color:var(--ink);text-transform:none;letter-spacing:0;cursor:pointer;flex-direction:row}
   table.ctr th:not(.l),table.ctr td:not(.l){text-align:center} .udlg{border:1px solid var(--line2);border-radius:10px;padding:22px;width:min(440px,92vw)} .udlg form{display:flex;flex-direction:column;gap:10px} .udlg label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)} .udlg::backdrop{background:rgba(0,0,0,.3)}
   tr.warn td{background:#fff4e5}
-  .os{border-collapse:collapse;font-size:12.5px;width:100%} .os td{border:1px solid #d9dcd6;padding:4px 7px;white-space:nowrap} .os td.n{text-align:right;font-family:'IBM Plex Mono',monospace}
+  .os{border-collapse:collapse;font-size:12.5px;width:100%} .os td{border:1px solid #d9dcd6;padding:4px 7px;white-space:nowrap} .os td.n{text-align:center;font-family:'IBM Plex Mono',monospace}
   .os tr.h td{background:var(--accent-ink);color:#fff;font-weight:600} .os tr.b td{font-weight:600} .os tr.t td{background:var(--soft);font-weight:600;color:var(--accent-ink)} .os tr.g td{border:0;height:10px} .os tr.s td{border:0;padding-top:34px}
   .rtabs{display:flex;gap:6px;flex-wrap:wrap} .rtabs button.on{background:var(--accent-ink);color:#fff;border-color:var(--accent-ink)}
 #osh button.primary{background:var(--accent-ink);border-color:var(--accent-ink);color:#fff}
@@ -236,7 +236,7 @@
 <script>/* loading % : counts database requests in flight; bar on top + "Loading… NN%" */
 (function(){var S=0,D=0,P=0,bar,lab,t;function ui(){if(!bar){bar=document.createElement('div');bar.style.cssText='position:fixed;top:0;left:0;height:3px;background:#1B4332;z-index:9999;transition:width .2s;width:0';lab=document.createElement('div');lab.style.cssText='position:fixed;top:8px;right:12px;z-index:9999;background:#1B4332;color:#fff;font:600 12px system-ui;padding:3px 9px;border-radius:10px';document.body.appendChild(bar);document.body.appendChild(lab);}var on=S>D;bar.style.width=(on?P:100)+'%';bar.style.opacity=lab.style.opacity=on?1:0;lab.textContent='Loading… '+P+'%';document.querySelectorAll('.mjpct').forEach(function(e){e.textContent=P+'%';});}
 function step(){P=Math.max(P,Math.min(99,Math.round(D/Math.max(S,1)*100)));if(S===D){P=100;clearTimeout(t);t=setTimeout(function(){if(S===D){S=D=P=0;}},400);}if(document.body)ui();}
-var F=window.fetch;window.fetch=function(u){var sup=/supabase\.co/.test(String(u&&u.url||u));if(!sup)return F.apply(this,arguments);if(S===D){S=D=P=0;}S++;step();var r=F.apply(this,arguments);r.then(function(){D++;step();},function(){D++;step();});return r;};})();</script><script>window.MJ_AUTH_KEY = 'sb-xhndwjkqfqmmpfcglqzu-auth-token';</script><script src="mj-bridge.js?v=39"></script><script src="old-sheets.js?v=13"></script><script src="old-views.js?v=15"></script>
+var F=window.fetch;window.fetch=function(u){var sup=/supabase\.co/.test(String(u&&u.url||u));if(!sup)return F.apply(this,arguments);if(S===D){S=D=P=0;}S++;step();var r=F.apply(this,arguments);r.then(function(){D++;step();},function(){D++;step();});return r;};})();</script><script>window.MJ_AUTH_KEY = 'sb-xhndwjkqfqmmpfcglqzu-auth-token';</script><script src="mj-bridge.js?v=39"></script><script src="old-sheets.js?v=13"></script><script src="old-views.js?v=16"></script>
 <script type="module">
 import { createClient } from './vendor/supabase-2.119.2.esm.js';
 
@@ -334,7 +334,7 @@ function tabsFor(){
   G('Upload', ['imp','Sales import'], ['sri','Stock report']);
   G('Salesman', ['days','Van days']);
   if (canV('days')) t.push(['vr','Vehicle report','Salesman']);
-  if (canV('sa')) t.push(['cl','Customer list','Customer'], ['cov','Customer overview','Customer'], ['cdu','Duplicates','Customer']);
+  if (canV('sa')) t.push(['cl','Customer list','Customer'], ['cov','Customer overview','Customer'], ['cdu','Duplicates','Customer'], ['srn','Shelf rent','Customer']);
   G('Reports', ['se','Short & excess'], ['wo','Salesman return'], ['qs','Qty by salesman']);
   if (canV('qs') && ['ADMIN','VIEWER'].includes(S.me?.role)) t.push(['rvl','Van load','Reports'], ['rsd','Sales & damage','Reports'], ['rdi','Deleted invoices','Reports'], ['rgr','GRV vs damage','Reports'], ['rvs','Visit status','Reports'], ['rex','Expiry (salesman)','Reports']);
   if (canV('wh')) t.push(['px','Production expiry (30 days)','Reports']);
@@ -357,7 +357,7 @@ function render(){
   const SUB = { load:'Board issued to the van, item-wise, for the selected date.', ret:'Good, damage, expiry, waste and FOC returned by the van.',
     days:'Van day status, cash to hand over, settlement and closing.', oe:'Correct a salesman\'s loading, return, expense, collection, requirement or deleted bill for the date.', imp:'Upload the iTrade Periodical Sales Detailed Report.', sri:'Upload the iTrade Stock Report. The latest report replaces the previous one and sets each item\'s cost.',
     req:'Next-day order by salesman, qty as the salesman gives it.', wh:'Production and cleaning batches: issue, return, differences and output.',
-    scs:'Salesman sales in cartons (BOM eggs per pack ÷ raw egg carton) — Normal and Promotional, with monthly targets, achieved %, current and required daily rate.', tgt:'Monthly carton targets per salesman: Normal and Day Fresh.',
+    scs:'Salesman sales in cartons (BOM eggs per pack ÷ raw egg carton) — Normal and Promotional, with monthly targets, achieved %, current and required daily rate.', tgt:'Monthly carton targets per salesman: Normal and Day Fresh.', srn:'Customers with monthly shelf rent: rent vs net sales for the period. Admin adds, edits or removes rent.',
     ite:'Production, unwrap, broken and wastage to post in iTrade, from closed batches and van returns.', sc:'Count batches: create here, the supervisor counts offline in the app and posts; compare with iTrade, recount, expiry, shelves, tray & label usage.',
     ov:'Sales, cash, collections and expenses for the period, with the daily trend.', dd:'Today at a glance: one row per salesman, problems in red.',
     ds:'Loading sheet, salesman summary and picking sheet, ready to print on A4.', pc:'Daily cash sheet with opening balance, cash count and cash book. Locked after 5 days.',
@@ -415,7 +415,7 @@ const GICON = (() => { const sv = p => `<svg viewBox="0 0 24 24" width="22" heig
     More: sv('<path d="M4 7h16M4 12h16M4 17h16"/>'), Out: sv('<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>') }; })();
 // page entry animation: only when a page opens or its date / company changes, not while the user types or clicks in it
 ['input','change','click'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('#v')) $('#v')?.classList.remove('an'); }, true));
-function view(){ S.nav = (S.nav || 0) + 1; $('#v')?.classList.add('an'); clearCache(); if (S.brs.length > 1 && ['wh','ite','pc','se','wo','whr','dd','sri'].includes(S.tab)) { $('#v').innerHTML = '<div class="card"><p class="muted">This page works for one company at a time. Untick Al Quoz or Ajman in Company.</p></div>'; return; } ({ load:vLoading, ret:vReturn, days:vDays, oe:vOffice, imp:vImport, sri:vStockReport, req:vRequirement, wh:vWarehouse, ite:vItrade, sc:vStock, scs:vCtnSum, tgt:vTargets, ov:vOverview, dd:()=>vOld('VanDayView'), whr:()=>vOld('WarehouseView'), ds:vSheets, pc:vPetty, se:()=>vOld('ShortExcessView'), wo:()=>vOld('WriteOffView'), qs:vQtyMail, rvl:()=>vMailRep('VAN_LOAD', S.date, S.date), rsd:()=>vMailRep('DAMAGE', S.date, S.date), rdi:vDeleted, ov2:vDash2, rgr:()=>vMailRep('GRV', S.date, S.date), rvs:()=>vMailRep('VISIT', S.date, S.date), rex:()=>vMailRep('EXPIRY', S.from, S.date), vr:vVehicle, px:vProdExp, so:vSalesman, wd:vWhDash, cl:vCustList, cov:vCustOv, cdu:vCustDup, sa:vAnalysis, lr:vLoadRet, vl:vVanLog, co:vCollections, ex:vExpenses, stf:vStaff, em:vEmail, set:vSettings, itm:vItems, dc:vCheck, acc:vAccess, none:() => $('#v').innerHTML = '<div class="card"><p class="muted">Your role has no pages yet. Ask the admin to give access in Role access.</p></div>' })[S.tab](); }
+function view(){ S.nav = (S.nav || 0) + 1; $('#v')?.classList.add('an'); clearCache(); if (S.brs.length > 1 && ['wh','ite','pc','se','wo','whr','dd','sri'].includes(S.tab)) { $('#v').innerHTML = '<div class="card"><p class="muted">This page works for one company at a time. Untick Al Quoz or Ajman in Company.</p></div>'; return; } ({ load:vLoading, ret:vReturn, days:vDays, oe:vOffice, imp:vImport, sri:vStockReport, req:vRequirement, wh:vWarehouse, ite:vItrade, sc:vStock, scs:vCtnSum, tgt:vTargets, ov:vOverview, dd:()=>vOld('VanDayView'), whr:()=>vOld('WarehouseView'), ds:vSheets, pc:vPetty, se:()=>vOld('ShortExcessView'), wo:()=>vOld('WriteOffView'), qs:vQtyMail, rvl:()=>vMailRep('VAN_LOAD', S.date, S.date), rsd:()=>vMailRep('DAMAGE', S.date, S.date), rdi:vDeleted, ov2:vDash2, rgr:()=>vMailRep('GRV', S.date, S.date), rvs:()=>vMailRep('VISIT', S.date, S.date), rex:()=>vMailRep('EXPIRY', S.from, S.date), vr:vVehicle, px:vProdExp, so:vSalesman, wd:vWhDash, cl:vCustList, cov:vCustOv, cdu:vCustDup, srn:vShelfRent, sa:vAnalysis, lr:vLoadRet, vl:vVanLog, co:vCollections, ex:vExpenses, stf:vStaff, em:vEmail, set:vSettings, itm:vItems, dc:vCheck, acc:vAccess, none:() => $('#v').innerHTML = '<div class="card"><p class="muted">Your role has no pages yet. Ask the admin to give access in Role access.</p></div>' })[S.tab](); }
 
 const salesmen = () => S.staff.filter(s => s.role === 'SALESMAN' && s.active && S.brs.includes(s.branch_id));
 const smOptions = sel => salesmen().map(s => `<option value="${s.id}" ${s.id==sel?'selected':''}>${esc(s.name)}</option>`).join('');
@@ -1178,7 +1178,7 @@ async function vItrade(){ const __t = S.nav;
 // =====================================================================
 // REPORTS & ANALYSIS (read-only; all from Supabase, live)
 // =====================================================================
-const RANGE = new Set(['ov','ov2','se','wo','qs','sa','lr','vl','co','ex','rex','rdi','vr','so','wd','cov','scs']);
+const RANGE = new Set(['srn','ov','ov2','se','wo','qs','sa','lr','vl','co','ex','rex','rdi','vr','so','wd','cov','scs']);
 const smNm = id => S.staff.find(s => s.id === id)?.name || '';
 const iNm = id => { const it = item(id); return it.short_name || it.name || '#' + id; };
 const ord = id => item(id).display_order || 0;
@@ -1693,7 +1693,7 @@ async function vCtnSum(o = {}){ const __t = S.nav; loading();
     .cs-co{font-weight:800;font-size:15px;color:#0E3B26;letter-spacing:.02em}.cs-ti{font-weight:800;font-size:17px;text-transform:uppercase;color:#10783B}.cs-ti span{font-weight:600;font-size:12px;color:#5d6b62;text-transform:none}.cs-pe{font-size:12px;color:#5d6b62;margin-top:2px}
     .cs-t{border-collapse:separate;border-spacing:0;width:100%}.cs-t th{background:#0E3B26;color:#fff;font-size:12px;padding:7px 8px;border-bottom:1px solid #2b5a43}
     .cs-t th.g1{background:#145c38}.cs-t th.g2{background:#0E3B26}.cs-t th.g3{background:#1d4d36}
-    .cs-t td{padding:7px 8px;font-variant-numeric:tabular-nums;border-bottom:1px solid #eef2ef;text-align:right}.cs-t td.l{text-align:left}
+    .cs-t td{padding:7px 8px;font-variant-numeric:tabular-nums;border-bottom:1px solid #eef2ef;text-align:center}.cs-t td.l{text-align:left}
     .cs-t tbody tr:hover td{background:#f3f8f4}.cs-tot{font-weight:800;color:#0E3B26}
     .cs-u td{background:#E6F2EA!important;color:#10783B;font-weight:800;letter-spacing:.06em;text-align:left;border-left:4px solid #10783B}
     .cs-rk{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:#E6F2EA;color:#10783B;font-size:11px;font-weight:800;margin-right:8px}
@@ -1919,19 +1919,24 @@ async function vWhDash(){ const __t = S.nav; loading(); const PR = S.whp || 'PRO
   const B = await q(sb.from('wh_batches').select('*').in('branch_id', S.brs).gte('work_date', S.from).lte('work_date', S.date)), Bp = B.filter(b => PR === 'BOTH' || b.process === PR);
   const ok = Bp.filter(b => b.status !== 'CANCELLED'), cl = ok.filter(b => b.status === 'CLOSED'), op = ok.filter(b => b.status === 'ISSUED');
   const L = cl.length ? await byIds('wh_lines', 'batch_id,line_type,item_id,for_item_id,qty,egg_pcs', 'batch_id', cl.map(b => b.id)) : [];
+  // repacking (good eggs from cleaning packed again) for the same dates
+  const RP = await q(sb.from('wh_repack').select('id,branch_id,repack_no,work_date,total_packs,total_eggs').in('branch_id', S.brs).eq('status', 'POSTED').gte('work_date', S.from).lte('work_date', S.date)).catch(() => []);
+  const RL = RP.length ? await byIds('wh_repack_lines', 'repack_id,item_id,packs,egg_pcs,remarks', 'repack_id', RP.map(r => r.id)).catch(() => []) : [];
   if (__t !== S.nav) return;
+  const rpm = {}; RL.forEach(l => { const o = rpm[l.item_id] = rpm[l.item_id] || { n:iNm(l.item_id), p:0, e:0, r:new Set(), rm:0 }; o.p += num(l.packs); o.e += num(l.egg_pcs); o.r.add(l.repack_id); if (l.remarks) o.rm++; });
+  const rps = Object.values(rpm).sort((x, y) => y.p - x.p), rpP = rps.reduce((x, o) => x + o.p, 0), rpE = rps.reduce((x, o) => x + o.e, 0);
   const s = (a, k) => a.reduce((x, b) => x + num(b[k]), 0), iss = s(cl, 'issued_egg_pcs'), br = s(cl, 'broken_pcs'), ws = s(cl, 'waste_pcs'), packs = s(cl, 'fg_packs'), bal = s(cl, 'balance_egg_pcs'), wp = iss ? (br + ws) / iss * 100 : 0;
-  const oph = cl.length ? cl.reduce((a, b) => a + num(b.output_per_staff_hour), 0) / cl.length : 0, hrs = cl.length ? cl.reduce((a, b) => a + num(b.hours), 0) / cl.length : 0;
-  const cln = cl.filter(b => b.process === 'CLEANING'), cGood = s(cln, 'good_egg_pcs'), cIss = s(cln, 'issued_egg_pcs'), cWst = s(cln, 'waste_pcs');
+  const clp = cl.filter(b => b.process === 'PRODUCTION'), shr = clp.reduce((a, b) => a + num(b.hours) * ((b.staff_ids || []).length || 1), 0), oph = shr ? s(clp, 'fg_packs') / shr : 0, hrs = cl.length ? cl.reduce((a, b) => a + num(b.hours), 0) / cl.length : 0;
+  const cln = B.filter(b => b.process === 'CLEANING' && b.status === 'CLOSED')   /* cleaning card counts cleaning batches whatever the filter */, cGood = s(cln, 'good_egg_pcs'), cIss = s(cln, 'issued_egg_pcs'), cWst = s(cln, 'waste_pcs');
   const dd = [...new Set(cl.map(b => b.work_date))].sort().map(d => { const c = cl.filter(b => b.work_date === d); return { d, p:s(c, 'fg_packs'), i:s(c, 'issued_egg_pcs'), w:s(c, 'broken_pcs') + s(c, 'waste_pcs') }; });
   const pm = {}; L.filter(l => l.line_type === 'FG').forEach(l => { const o = pm[l.item_id] = pm[l.item_id] || { n:iNm(l.item_id), p:0, e:0, b:new Set() }; o.p += num(l.qty); o.e += num(l.egg_pcs); o.b.add(l.batch_id); });
   const prod = Object.values(pm).sort((a, b) => b.p - a.p), pmx = Math.max(1, ...prod.map(p => p.p));
-  const st = {}; cl.forEach(b => (b.staff_ids || []).forEach(id => { const o = st[id] = st[id] || { n:smNm(id) || id, b:0, p:0, h:0 }; o.b++; o.p += num(b.fg_packs) / ((b.staff_ids || []).length || 1); o.h += num(b.output_per_staff_hour); }));
-  const staff = Object.values(st).map(o => ({ ...o, oph:o.b ? o.h / o.b : 0 })).sort((a, b) => b.p - a.p);
+  const st = {}; clp.forEach(b => (b.staff_ids || []).forEach(id => { const o = st[id] = st[id] || { n:smNm(id) || id, b:0, p:0, h:0 }; o.b++; o.p += num(b.fg_packs) / ((b.staff_ids || []).length || 1); o.h += num(b.hours); }));
+  const staff = Object.values(st).map(o => ({ ...o, oph:o.h ? o.p / o.h : 0 })).sort((a, b) => b.p - a.p);
   const mm = {}; L.forEach(l => { const it = item(l.item_id); if (it.item_type !== 'MATERIAL') return; const o = mm[l.item_id] = mm[l.item_id] || { n:String(iNm(l.item_id)).replace(/^RM-/, ''), iss:0, bal:0, w:0 }; if (l.line_type === 'ISSUE MATERIAL') o.iss += num(l.qty); if (l.line_type === 'BALANCE') o.bal += num(l.qty); if (l.line_type === 'MATERIAL WASTE') o.w += num(l.qty); });
   const mats = Object.values(mm).filter(m => m.iss).sort((a, b) => b.iss - a.iss);
   const now = Date.now(), old = op.map(b => ({ no:b.batch_no, h:Math.round((now - Date.parse(b.issued_at)) / 36e5) })).filter(x => x.h > 24).sort((a, b) => b.h - a.h);
-  const dif = cl.filter(b => num(b.egg_diff) !== 0), avgO = staff.length ? staff.reduce((a, x) => a + x.oph, 0) / staff.length : 0, low = staff.filter(x => x.b >= 3 && x.oph < avgO * .5);
+  const dif = cl.filter(b => num(b.egg_diff) !== 0), avgO = oph, low = staff.filter(x => x.b >= 3 && x.oph < avgO * .5);
   const al = [];
   if (old.length) al.push(DX.al('#b4412f', `${old.length} batch${old.length > 1 ? 'es' : ''} open more than 24 hours`, old.slice(0, 4).map(x => `${esc(x.no)} · ${x.h} h`).join(' · ') + ' → return not posted'));
   if (dif.length) al.push(DX.al('#e0a100', `${dif.length} batch${dif.length > 1 ? 'es' : ''} closed with an egg difference`, dif.slice(0, 4).map(b => `${esc(b.batch_no)} ${DX.sg(num(b.egg_diff)).replace('.0', '')}`).join(' · ')));
@@ -1944,15 +1949,15 @@ async function vWhDash(){ const __t = S.nav; loading(); const PR = S.whp || 'PRO
   const svg = dd.length ? `<svg viewBox="0 0 ${W} ${H}" class="cchart">${[0, .25, .5, .75, 1].map(f => `<line x1="${Lf}" x2="${W - 8}" y1="${H - Bt - f * (H - Bt - T)}" y2="${H - Bt - f * (H - Bt - T)}" stroke="#eef2ef"/>`).join('')}
     ${dd.map((x, i) => `<rect x="${(xs(i) - bw / 2).toFixed(1)}" y="${(H - Bt - x.p / mx * (H - Bt - T)).toFixed(1)}" width="${bw.toFixed(1)}" height="${(x.p / mx * (H - Bt - T)).toFixed(1)}" fill="#10783B" rx="3"/><text x="${xs(i).toFixed(1)}" y="${(H - Bt - x.p / mx * (H - Bt - T) - 5).toFixed(1)}" text-anchor="middle" style="fill:#0E3B26;font-weight:700">${x.p.toLocaleString('en-US')}</text>`).join('')}
     <polyline points="${dd.map((x, i) => xs(i).toFixed(1) + ',' + yw(x).toFixed(1)).join(' ')}" fill="none" stroke="#e0a100" stroke-width="2" stroke-dasharray="5 3"/>
-    ${dd.map((x, i) => `<circle cx="${xs(i).toFixed(1)}" cy="${yw(x).toFixed(1)}" r="4" fill="#FFCE12" stroke="#0E3B26"/><text x="${(xs(i) + bw / 2 + 4).toFixed(1)}" y="${(yw(x) + 4).toFixed(1)}" style="fill:#b26a00;font-weight:700">${(x.i ? x.w / x.i * 100 : 0).toFixed(2)}%</text>`).join('')}
-    ${dd.map((x, i) => i % Math.ceil(dd.length / 12) === 0 || i === dd.length - 1 ? `<text x="${xs(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${fmtD(x.d).slice(0, 6)}</text>` : '').join('')}</svg>` : '<p class="muted">No closed batches for these dates.</p>';
+    ${dd.map((x, i) => `<circle cx="${xs(i).toFixed(1)}" cy="${yw(x).toFixed(1)}" r="4" fill="#FFCE12" stroke="#0E3B26"><title>${fmtD(x.d)} · waste ${(x.i ? x.w / x.i * 100 : 0).toFixed(2)}%</title></circle>${dd.length <= 10 ? `<text x="${(xs(i) + bw / 2 + 4).toFixed(1)}" y="${(yw(x) + 4).toFixed(1)}" style="fill:#b26a00;font-weight:700">${(x.i ? x.w / x.i * 100 : 0).toFixed(2)}%</text>` : ''}`).join('')}
+    ${dd.map((x, i) => (i % Math.ceil(dd.length / 12) === 0 && dd.length - 1 - i > Math.ceil(dd.length / 12)) || i === dd.length - 1 ? `<text x="${xs(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${fmtD(x.d).slice(0, 6)}</text>` : '').join('')}</svg>` : '<p class="muted">No closed batches for these dates.</p>';
   const k = [
     DX.ck('BATCHES', cl.length, `<div class="kd mu">${op.length} open · ${Bp.filter(b => b.status === 'CANCELLED').length} cancelled</div>`, PR === 'BOTH' ? 'production + cleaning' : PR.toLowerCase(), dd.map(x => x.p)),
     DX.ck('PACKETS PRODUCED', DX.fk(packs), '<div class="kd mu">closed batches</div>', packs ? `${(prod.reduce((a, p) => a + p.e, 0) / packs).toFixed(1)} eggs per packet avg` : '', dd.map(x => x.p)),
     DX.ck('RAW EGG ISSUED', DX.fk(iss), `<div class="kd mu">used ${DX.fk(iss - bal - br - ws)}</div>`, `balance back to store ${DX.fk(bal)}`, dd.map(x => x.i)),
     DX.ck('WASTE', wp.toFixed(2) + '<small>%</small>', `<div class="kd" style="color:${wp <= 1.5 ? '#1b8a4a' : '#b4412f'}">${wp <= 1.5 ? 'within' : 'above'} 1.5%</div>`, `broken ${money(br).replace('.00', '')} · waste ${money(ws).replace('.00', '')} eggs`, dd.map(x => x.i ? x.w / x.i * 100 : 0)),
-    DX.ck('OUTPUT PER STAFF-HOUR', Math.round(oph), '<div class="kd mu">packets</div>', `avg batch ${hrs.toFixed(1)} h`, null),
-    DX.ck('CLEANING', cln.length, `<div class="kd mu">${cln.length ? 'batches' : 'no cleaning batches'}</div>`, cIss ? `good ${(cGood / cIss * 100).toFixed(1)}% · waste ${(cWst / cIss * 100).toFixed(1)}%` : 'eggs cleaned · good % · waste %', null)].join('');
+    DX.ck('OUTPUT PER STAFF-HOUR', Math.round(oph), '<div class="kd mu">packets ÷ (staff × hours)</div>', `avg batch ${hrs.toFixed(1)} h · team figure used in alerts`, null),
+    DX.ck('CLEANING', cln.length, `<div class="kd mu">${cln.length ? 'batches closed' : 'no cleaning batches closed'}${B.filter(b => b.process === 'CLEANING' && b.status === 'ISSUED').length ? ' · ' + B.filter(b => b.process === 'CLEANING' && b.status === 'ISSUED').length + ' open' : ''}</div>`, cIss ? `good ${(cGood / cIss * 100).toFixed(1)}% · waste ${(cWst / cIss * 100).toFixed(1)}%` : 'eggs cleaned · good % · waste %', null)].join('');
   const T2 = (head, rows) => `<table class="t">${head}${rows || '<tr><td class="l mu" colspan="5">Nothing in this period.</td></tr>'}</table>`;
   $('#v').innerHTML = `<div class="ceo"><div class="ctop"><div><div class="eyebrow">SUMMARY · WAREHOUSE DASHBOARD</div><h1>Production and cleaning — ${esc(DX.lab())}</h1>
       <div class="asof">${S.brs.length > 1 ? 'Both companies' : esc(S.branches.find(b => b.id === S.brs[0])?.name || '')} · closed batches · warehouse data from 01-Dec-2026</div></div>
@@ -1963,6 +1968,7 @@ async function vWhDash(){ const __t = S.nav; loading(); const PR = S.whp || 'PRO
     <div class="cgrid g3"><div class="cc"><div class="ct"><h3>By product</h3><span>batches · packets · share · eggs used</span></div>${T2('<tr><th class="l">Product</th><th>Batches</th><th>Packets</th><th>Share</th><th>Eggs</th></tr>', prod.map(p => `<tr><td class="l">${esc(p.n)}</td><td>${p.b.size}</td><td><b>${p.p.toLocaleString('en-US')}</b></td><td class="bar2" style="width:130px"><span class="mini"><div style="width:${(p.p / pmx * 100).toFixed(0)}%"></div></span>${(packs ? p.p / packs * 100 : 0).toFixed(1)}%</td><td>${p.e.toLocaleString('en-US')}</td></tr>`).join(''))}</div>
       <div class="cc"><div class="ct"><h3>By staff</h3><span>packets shared per batch</span></div>${T2('<tr><th class="l">Staff</th><th>Batches</th><th>Packets</th><th>Per staff-hour</th></tr>', staff.map(x => `<tr><td class="l"><b>${esc(x.n)}</b></td><td>${x.b}</td><td>${Math.round(x.p).toLocaleString('en-US')}</td><td style="${x.oph < avgO * .5 ? 'color:#b4412f;font-weight:700' : ''}">${Math.round(x.oph)}</td></tr>`).join(''))}</div>
       <div class="cc"><div class="ct"><h3>Trays and labels</h3><span>pcs</span></div>${T2('<tr><th class="l">Material</th><th>Issued</th><th>Used</th><th>Back</th><th>Damaged</th></tr>', mats.map(m => `<tr><td class="l">${esc(m.n)}</td><td>${m.iss.toLocaleString('en-US')}</td><td>${(m.iss - m.bal - m.w).toLocaleString('en-US')}</td><td>${m.bal.toLocaleString('en-US')}</td><td>${m.w || '—'}</td></tr>`).join(''))}</div></div>
+    <div class="cgrid"><div class="cc"><div class="ct"><h3>Repacking</h3><span>${RP.length} entr${RP.length === 1 ? 'y' : 'ies'} · ${rpP.toLocaleString('en-US')} packets · ${DX.fk(rpE)} eggs</span></div>${rps.length ? `<table class="t"><tr><th class="l">Product</th><th>Entries</th><th>Packets</th><th>Eggs</th><th>With remarks</th></tr>${rps.map(o => `<tr><td class="l">${esc(o.n)}</td><td>${o.r.size}</td><td><b>${o.p.toLocaleString('en-US')}</b></td><td>${o.e.toLocaleString('en-US')}</td><td>${o.rm || '—'}</td></tr>`).join('')}</table>` : '<p class="muted">No repacking for these dates.</p>'}</div></div>
     <div class="foot">Waste % = (broken + waste) ÷ raw egg issued · Used = issued − balance − broken − waste · Per staff-hour = packets ÷ (staff × hours) · staff in red: less than half the team average</div></div>`;
   DX.bindPer(); $('#cwp')?.querySelectorAll('span').forEach(x => x.onclick = () => { S.whp = x.dataset.k; vWhDash(); });
   bindTools('Warehouse dashboard', () => [['By product', [{k:'n',l:'Product'},{k:'p',l:'Packets',sum:1},{k:'e',l:'Eggs',sum:1}], prod], ['By staff', [{k:'n',l:'Staff'},{k:'b',l:'Batches'},{k:'p',l:'Packets'},{k:'oph',l:'Per staff-hour'}], staff.map(x => ({ ...x, p:Math.round(x.p), oph:Math.round(x.oph) }))],
@@ -2023,6 +2029,39 @@ async function vCustOv(){ const __t = S.nav; loading();
       ${its.map(i => `<tr><td class="l">${esc(i.n)}</td><td>${Math.round(i.q)}</td><td>${Math.round(i.rq) || '—'}</td><td style="${i.q && i.rq / i.q * 100 >= 4.5 ? 'color:#b4412f;font-weight:700' : ''}">${i.q ? (i.rq / i.q * 100).toFixed(1) + '%' : ''}</td><td><b>${money(i.net)}</b></td><td>${(i.net ? i.pr / i.net * 100 : 0).toFixed(1)}%</td></tr>`).join('') || '<tr><td class="l mu">No sales in this period.</td></tr>'}</table></div></div>`;
   bindPick(); DX.bindPer();
   bindTools('Customer ' + c.name, [['Items', [{k:'n',l:'Item'},{k:'q',l:'Sold'},{k:'rq',l:'Returned'},{k:'net',l:'Net',money:1,sum:1}], its], ['Visits', [{k:'d',l:'Date'}], vis.map(d => ({ d:fmtD(d) }))]]);
+}
+// ---------- CUSTOMER › Shelf rent: rent customers, rent vs sales for the period; admin adds / edits / removes ----------
+async function vShelfRent(){ const __t = S.nav; loading();
+  const [C, A] = await Promise.all([getCustM(), getAsg()]); if (__t !== S.nav) return;
+  const adm = S.me?.role === 'ADMIN', R = C.filter(c => num(c.shelf_rent) > 0), ids = R.map(c => c.id);
+  const L = ids.length ? await fetchAll(() => sb.from('sales_lines').select('customer_id,tran_date,tran_type,net_incl_vat').in('customer_id', ids).eq('cancelled', false).gte('tran_date', S.from).lte('tran_date', S.date)) : [];
+  if (__t !== S.nav) return;
+  const days = Math.round((Date.parse(S.date) - Date.parse(S.from)) / 864e5) + 1, mon = days / 30;   // rent for the period = monthly rent × days ÷ 30
+  const rows = R.map(c => { const my = L.filter(l => l.customer_id === c.id), net = my.reduce((a, l) => a + num(l.net_incl_vat), 0), cr = my.filter(l => l.tran_type === 'CR').map(l => l.tran_date).sort(), as = A.find(a => a.customer_id === c.id), rent = num(c.shelf_rent), rp = rent * mon;
+    return { id:c.id, code:c.itrade_code, n:c.name, co:S.branches.find(b => b.id === c.branch_id)?.code === 'MGT' ? 'Ajman' : 'Al Quoz', sm:as ? smNm(as.salesman_id) : '', rent, net, rp, pct:net > 0 ? rp / net * 100 : null, last:cr.length ? cr[cr.length - 1] : '', inv:new Set(my.filter(l => l.tran_type === 'CR').map(l => l.tran_date)).size }; })
+    .sort((a, b) => a.co.localeCompare(b.co) || b.rent - a.rent || a.n.localeCompare(b.n));
+  const T = rows.reduce((a, r) => (a.rent += r.rent, a.net += r.net, a.rp += r.rp, a), { rent:0, net:0, rp:0 }), tp = T.net > 0 ? T.rp / T.net * 100 : null;
+  const pc = v => v == null ? '<span class="muted">no sales</span>' : `<span style="${v > 10 ? 'color:#b4412f;font-weight:700' : ''}">${v.toFixed(1)}%</span>`;
+  const free = C.filter(c => !(num(c.shelf_rent) > 0));
+  const card = (l, v) => `<div style="flex:1;min-width:170px;border:1px solid var(--line);border-radius:10px;padding:10px 14px"><div class="muted" style="font-size:12px">${l}</div><div style="font-size:20px;font-weight:700;margin-top:2px">${v}</div></div>`;
+  $('#v').innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"><div><h3 style="margin:0">Shelf rent</h3>
+      <p class="muted" style="margin:4px 0 0">Customers with monthly shelf rent · sales ${fmtD(S.from)} to ${fmtD(S.date)} (${days} day${days > 1 ? 's' : ''}) · rent for the period = monthly rent × days ÷ 30</p></div>${tools()}</div>
+    ${adm ? `<div class="row noprint" style="gap:8px;margin:12px 0 0;flex-wrap:wrap;align-items:center"><input id="srq" list="srl" placeholder="Add customer: type name or code" style="min-width:340px"><datalist id="srl">${free.map(c => `<option value="${esc(c.itrade_code)} · ${esc(c.name)}"></option>`).join('')}</datalist>
+      <input id="sra" type="number" min="1" step="1" placeholder="Rent AED / month" style="width:180px;text-align:center"><button class="p" id="srb">Add</button></div>` : ''}
+    <div class="row" style="gap:10px;margin:12px 0;flex-wrap:wrap">${card('Rent customers', rows.length)}${card('Rent a month', 'AED ' + money(T.rent))}${card('Net sales in period', 'AED ' + money(T.net))}${card('Rent % of sales', tp == null ? '—' : tp.toFixed(1) + '%')}</div>
+    <div class="table-scroll"><table><thead><tr><th>#</th><th class="l">Code</th><th class="l">Customer</th><th class="l">Company</th><th class="l">Assigned salesman</th><th>Rent / month</th><th>Rent for period</th><th>Net sales</th><th>Rent % of sales</th><th>Visit days</th><th>Last billed</th>${adm ? '<th class="noprint"></th>' : ''}</tr></thead><tbody>
+    ${rows.map((r, i) => `<tr><td>${i + 1}</td><td class="l">${esc(r.code)}</td><td class="l"><a href="#" data-cv="${r.id}"><b>${esc(r.n)}</b></a></td><td class="l">${r.co}</td><td class="l">${esc(r.sm)}</td>
+      <td>${adm ? `<input type="number" min="0" step="1" data-rent="${r.id}" value="${r.rent}" style="width:84px;text-align:center">` : money(r.rent)}</td><td>${money(r.rp)}</td><td>${money(r.net)}</td><td>${pc(r.pct)}</td><td>${r.inv}</td><td>${r.last ? fmtD(r.last) : '<span class="muted">—</span>'}</td>
+      ${adm ? `<td class="noprint"><button data-rm="${r.id}">Remove</button></td>` : ''}</tr>`).join('') || `<tr><td colspan="12" class="muted">No rent customers.</td></tr>`}
+    ${rows.length ? `<tr style="font-weight:700;background:#e3efe7"><td></td><td class="l" colspan="4">TOTAL · ${rows.length} customers</td><td>${money(T.rent)}</td><td>${money(T.rp)}</td><td>${money(T.net)}</td><td>${tp == null ? '' : tp.toFixed(1) + '%'}</td><td></td><td></td>${adm ? '<td class="noprint"></td>' : ''}</tr>` : ''}</tbody></table></div></div>`;
+  const save = async (id, v, msg) => { try { await q(sb.from('customers').update({ shelf_rent:v }).eq('id', id)); delete RC['cu' + S.brs.join(',')]; toast(msg); vShelfRent(); } catch (e) { toast('Not saved: ' + (e.message || e)); } };
+  $('#v').querySelectorAll('[data-cv]').forEach(a => a.onclick = e => { e.preventDefault(); S.cvid = +a.dataset.cv; S.tab = 'cov'; render(); });
+  $('#v').querySelectorAll('[data-rent]').forEach(inp => inp.onchange = () => { const v = Math.max(0, num(inp.value)); const c = rows.find(r => r.id === +inp.dataset.rent); save(+inp.dataset.rent, v || null, v ? `${c?.n || ''}: rent AED ${money(v)}` : `${c?.n || ''} removed from shelf rent`); });
+  $('#v').querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { const c = rows.find(r => r.id === +b.dataset.rm); if (!(await (window.MJ_ASK ? window.MJ_ASK(`Remove ${c.n} (AED ${money(c.rent)} a month) from shelf rent?`, { danger:1, title:'Remove shelf rent', ok:'Remove' }) : Promise.resolve(confirm('Remove?'))))) return; save(c.id, null, `${c.n} removed from shelf rent`); });
+  $('#srb') && ($('#srb').onclick = () => { const t = ($('#srq').value || '').trim(), code = t.split(' · ')[0].trim(), c = free.find(x => x.itrade_code === code || x.name === t), v = num($('#sra').value);
+    if (!c) { toast('Pick the customer from the list'); return; } if (!(v > 0)) { toast('Enter the rent amount'); return; } save(c.id, v, `${c.name} added: rent AED ${money(v)} a month`); });
+  bindTools('Shelf rent', [['Shelf rent', [{k:'code',l:'Code'},{k:'n',l:'Customer'},{k:'co',l:'Company'},{k:'sm',l:'Assigned salesman'},{k:'rent',l:'Rent / month',sum:1},{k:'rp',l:'Rent for period',sum:1},{k:'net',l:'Net sales',sum:1},{k:'pct',l:'Rent % of sales'},{k:'inv',l:'Visit days'},{k:'last',l:'Last billed'}],
+    rows.map(r => ({ ...r, rp:Math.round(r.rp * 100) / 100, net:Math.round(r.net * 100) / 100, pct:r.pct == null ? '' : r.pct.toFixed(1) + '%', last:r.last ? fmtD(r.last) : '' }))]]);
 }
 async function vCustDup(){ const __t = S.nav; loading();
   const C = await getCustM(); if (__t !== S.nav) return;
@@ -2340,7 +2379,7 @@ async function vPetty(){ const __t = S.nav;
 }
 const CS_CSS = `.csfab{position:fixed;right:28px;bottom:22px;z-index:15;display:flex;gap:8px;background:#fff;padding:8px;border-radius:12px;border:1px solid #dde2de;box-shadow:0 10px 28px rgba(0,0,0,.16)} @media(max-width:900px){.csfab{right:12px;bottom:78px}} #v:has(.csfab){padding-bottom:70px}
   .csg{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1.2fr) minmax(310px,1.1fr);gap:12px;align-items:start}.csh{background:#1B4332;color:#fff;font-weight:700;text-align:center;padding:5px;font-size:12px;letter-spacing:.04em}
-  table.cst{width:100%;border-collapse:collapse;font-size:12px}table.cst th{background:#e8efe9;font-weight:700;padding:5px 6px;border:1px solid #cfd6d1;white-space:nowrap}table.cst td{padding:4px 6px;border:1px solid #dde2de;text-align:right;font-variant-numeric:tabular-nums}
+  table.cst{width:100%;border-collapse:collapse;font-size:12px}table.cst th{background:#e8efe9;font-weight:700;padding:5px 6px;border:1px solid #cfd6d1;white-space:nowrap}table.cst td{padding:4px 6px;border:1px solid #dde2de;text-align:center;font-variant-numeric:tabular-nums}
   .cbnew{display:grid;grid-template-columns:150px 90px minmax(0,1.4fr) minmax(0,1.2fr) 150px 120px auto;gap:8px;margin:10px 0;padding:10px;background:#f3f6f4;border:1px solid #dde2de;border-radius:8px}.cbnew input,.cbnew select{width:100%;min-width:0}
   table.cst td.l,table.cst th.l{text-align:left}table.cst tr.tot td{font-weight:700;background:#f3f6f4}table.cst td.q{background:#fff6d6}.csin{width:100%;text-align:right;padding:4px 6px}.cshint{font-size:10px;color:#9a6b1d;text-align:right}`;
 document.head.insertAdjacentHTML('beforeend', `<style>${CS_CSS} @media (max-width:1100px){.csg{grid-template-columns:1fr}}</style>`);
