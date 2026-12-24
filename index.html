@@ -1600,7 +1600,7 @@ function vOld(name){ const __t = S.nav;
 const MAILREP = { rvl:'VAN_LOAD', rsd:'DAMAGE', rgr:'GRV', rvs:'VISIT', rex:'EXPIRY' };
 async function vMailRep(rep, from, to, extra){ const __t = S.nav; extra = extra || '';
   loading();
-  if (!window.MJM) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'mj-mail.js?v=2'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+  if (!window.MJM) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'mj-mail.js?v=3'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
   const layout = { DAMAGE:'damageHtml_', GRV:'grvHtml_', SALES_QTY:'qtyGridHtml_', VISIT:'visitHtml_' }[rep], one = from === to;
   const per = one ? MJM.nice_(to) : MJM.nice_(from) + ' to ' + MJM.nice_(to);
   let D; try { D = layout ? await q(sb.rpc('mail_daily', { p_report: rep, p_date: to })) : await q(sb.rpc('mail_data', { p_report: rep, p_from: from, p_to: to })); } catch (e) { return; }

@@ -226,7 +226,7 @@ function visitHtml_(D, units, per, dateIso) {
       var hd = '<tr>' + ['Sl<br>No','Head No','Customer Name','Last Visit<br>Date','Visit Since<br>(Days)','Visit Status','No. of Visits<br>(Last 30 Days)','Tender<br>Type','Shelf Rent<br>(AED)'].map(function (h, i) { return '<th' + (i === 2 ? ' class="l"' : '') + '>' + h + '</th>'; }).join('') + '</tr>';
       for (var a = 0; a < n || a === 0; a += per1) {
         out += '<div class="pg" style="page-break-inside:avoid">' + head_('SALESMAN VISIT STATUS - ' + m.name + (a ? ' (continued)' : ''), '', 'Report Date: ' + per) + '<table class="t ' + k + '">' + hd
-          + L.slice(a, a + per1).map(function (x, i) { return '<tr' + (Number(x.rent) > 0 ? ' style="font-weight:700"' : '') + '><td>' + (a + i + 1) + '</td><td>' + esc_(x.head || '') + '</td><td class="l">' + esc_(x.name) + '</td><td>' + nd(x.last) + '</td><td>' + (x.days == null ? '—' : x.days) + '</td>' + status(x) + '<td>' + (x.visits || 0) + '</td><td>' + esc_(x.tender || '') + '</td><td>' + (Number(x.rent) > 0 ? Number(x.rent).toLocaleString('en-US') : '') + '</td></tr>'; }).join('')
+          + L.slice(a, a + per1).map(function (x, i) { return '<tr' + (Number(x.rent) > 0 ? ' style="font-weight:700' + (x.days == null || x.days > 6 ? ';color:#b4412f' : '') + '"' : '') + '><td>' + (a + i + 1) + '</td><td>' + esc_(x.head || '') + '</td><td class="l">' + esc_(x.name) + '</td><td>' + nd(x.last) + '</td><td>' + (x.days == null ? '—' : x.days) + '</td>' + status(x) + '<td>' + (x.visits || 0) + '</td><td>' + esc_(x.tender || '') + '</td><td>' + (Number(x.rent) > 0 ? Number(x.rent).toLocaleString('en-US') : '') + '</td></tr>'; }).join('')
           + '</table></div>';
         if (!n) break;
       }
