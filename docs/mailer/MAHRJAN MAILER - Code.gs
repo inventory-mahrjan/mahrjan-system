@@ -223,10 +223,10 @@ function visitHtml_(D, units, per, dateIso) {
     .map(function (m, mi) {
       // one salesman per page; long lists get slightly smaller rows (readable), more than 36 customers continue on a second page
       var L = m.customers, n = L.length, fs = n > 36 ? 11.5 : 12.5, pd = n > 36 ? 3 : 4.5, k = 'v' + mi, out = '', per1 = 36;
-      var hd = '<tr>' + ['Sl<br>No','Head No','Customer Name','Last Visit<br>Date','Visit Since<br>(Days)','Visit Status','No. of Visits<br>(Last 30 Days)','Tender<br>Type'].map(function (h, i) { return '<th' + (i === 2 ? ' class="l"' : '') + '>' + h + '</th>'; }).join('') + '</tr>';
+      var hd = '<tr>' + ['Sl<br>No','Head No','Customer Name','Last Visit<br>Date','Visit Since<br>(Days)','Visit Status','No. of Visits<br>(Last 30 Days)','Tender<br>Type','Shelf Rent<br>(AED)'].map(function (h, i) { return '<th' + (i === 2 ? ' class="l"' : '') + '>' + h + '</th>'; }).join('') + '</tr>';
       for (var a = 0; a < n || a === 0; a += per1) {
         out += '<div class="pg" style="page-break-inside:avoid">' + head_('SALESMAN VISIT STATUS - ' + m.name + (a ? ' (continued)' : ''), '', 'Report Date: ' + per) + '<table class="t ' + k + '">' + hd
-          + L.slice(a, a + per1).map(function (x, i) { return '<tr><td>' + (a + i + 1) + '</td><td>' + esc_(x.head || '') + '</td><td class="l">' + esc_(x.name) + '</td><td>' + nd(x.last) + '</td><td>' + (x.days == null ? '—' : x.days) + '</td>' + status(x) + '<td>' + (x.visits || 0) + '</td><td>' + esc_(x.tender || '') + '</td></tr>'; }).join('')
+          + L.slice(a, a + per1).map(function (x, i) { return '<tr' + (Number(x.rent) > 0 ? ' style="font-weight:700"' : '') + '><td>' + (a + i + 1) + '</td><td>' + esc_(x.head || '') + '</td><td class="l">' + esc_(x.name) + '</td><td>' + nd(x.last) + '</td><td>' + (x.days == null ? '—' : x.days) + '</td>' + status(x) + '<td>' + (x.visits || 0) + '</td><td>' + esc_(x.tender || '') + '</td><td>' + (Number(x.rent) > 0 ? Number(x.rent).toLocaleString('en-US') : '') + '</td></tr>'; }).join('')
           + '</table></div>';
         if (!n) break;
       }
