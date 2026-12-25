@@ -2279,7 +2279,7 @@ const PT = [['RECEIPT','Receipt',1],['PAYMENT','Payment',-1],['FOOD ALLOWANCE','
 const pdir = t => (PT.find(x => x[0] === t) || [0,0,-1])[2];
 // ---------- CASH SHEET (admin / accountant): the daily cash sheet + opening + cash count + cash book, and a period view ----------
 const DENOMS = [1000,500,200,100,50,20,10,5,1,0.5,0.25];
-const cashLocked = d => d < addDays(today(), -5) && S.me?.role !== 'ADMIN';
+const cashLocked = d => d < addDays(today(), -5);
 async function vPetty(){ const __t = S.nav;
   if (!['ADMIN','ACCOUNTANT'].includes(S.me.role)) { $('#v').innerHTML = '<div class="card"><p class="muted">The cash sheet is for admin and accountant only.</p></div>'; return; }
   S.csTab = S.csTab || 'day';
