@@ -341,7 +341,7 @@ function tabsFor(){
   if (canV('wh')) t.push(['whr','Warehouse report','Reports']);
   G('Analysis', ['sa','Sales analysis'], ['lr','Loading & return'], ['vl','Van log'], ['co','Collections'], ['ex','Expenses']);
   if (has('ADMIN')) t.push(['itm','Items & BOM','Admin'], ['tgt','Salesman targets','Admin'], ['stf','Users','Admin'], ['em','Email reports','Admin'], ['set','Settings','Admin'], ['acc','Role access','Admin']);
-  G('Admin', ['dc','Data check']);
+  if (has('ADMIN')) G('Admin', ['dc','Data check']);
   if (!t.length) t.push(['none','No access','']);
   return t;
 }
@@ -2339,7 +2339,7 @@ async function vPetty(){ const __t = S.nav;
           : `<tr><td>${i+1}</td><td class="l">${esc(PT.find(x=>x[0]===l.line_type)?.[1]||l.line_type)}</td><td class="l">${esc(l.ref)}</td><td class="l">${esc(l.party)}</td><td class="l">${esc(l.note)}</td><td>${esc(l.for_date)}</td><td>${pdir(l.line_type)>0?money(l.amount):''}</td><td>${pdir(l.line_type)<0?money(l.amount):''}</td></tr>`).join('')}
         <tr class="tot"><td></td><td class="l" colspan="5">Total</td><td>${money(tin)}</td><td>${money(tout)}</td>${E ? '<td class="noprint"></td>' : ''}</tr></table></div>
         <datalist id="sus">${openSus.map(o => `<option value="${esc(o.party)}">`).join('')}</datalist><datalist id="nts"><option value="Food allowance"><option value="Travel allowance"></datalist>
-        <p class="muted" style="margin:8px 0 0"><b>Save · refresh</b> (top) saves the opening balance, the cash count and the cash book together, then updates the cash sheet.</p></div>`;
+        ${E ? '<p class="muted" style="margin:8px 0 0"><b>Save · refresh</b> (top) saves the opening balance, the cash count and the cash book together, then updates the cash sheet.</p>' : ''}</div>`;
     $('#toPer').onclick = () => { S.csTab = 'period'; vPetty(); };
     $('#csx').onclick = excel;
     if (!E) return;
