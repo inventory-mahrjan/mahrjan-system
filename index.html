@@ -2382,7 +2382,7 @@ const CS_CSS = `.csfab{position:fixed;right:28px;bottom:22px;z-index:15;display:
   table.cst{width:100%;border-collapse:collapse;font-size:12px}table.cst th{background:#e8efe9;font-weight:700;padding:5px 6px;border:1px solid #cfd6d1;white-space:nowrap}table.cst td{padding:4px 6px;border:1px solid #dde2de;text-align:center;font-variant-numeric:tabular-nums}
   .cbnew{display:grid;grid-template-columns:150px 90px minmax(0,1.4fr) minmax(0,1.2fr) 150px 120px auto;gap:8px;margin:10px 0;padding:10px;background:#f3f6f4;border:1px solid #dde2de;border-radius:8px}.cbnew input,.cbnew select{width:100%;min-width:0}
   table.cst td.l,table.cst th.l{text-align:left}table.cst tr.tot td{font-weight:700;background:#f3f6f4}table.cst td.q{background:#fff6d6}.csin{width:100%;text-align:right;padding:4px 6px}.cshint{font-size:10px;color:#9a6b1d;text-align:right}`;
-document.head.insertAdjacentHTML('beforeend', `<style>${CS_CSS} @media (max-width:1100px){.csg{grid-template-columns:1fr}}</style>`);
+document.head.insertAdjacentHTML('beforeend', `<style>${CS_CSS} @media (max-width:1100px){.csg{grid-template-columns:1fr}} #v>*:has(>.csfab){animation:none!important;transform:none!important}</style>`);
 // period view: cash book lines, deposits, suspense and counted cash across dates
 async function vCashPeriod(){ const __t = S.nav;
   S.cpFrom = S.cpFrom || S.date.slice(0, 8) + '01'; S.cpTo = S.cpTo || S.date; loading();
