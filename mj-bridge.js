@@ -855,15 +855,17 @@
       good: num(b.good_egg_pcs), near: num(b.near_pcs), broken: num(b.broken_pcs), waste: num(b.waste_pcs), eggDiff: num(b.egg_diff), matDiff: num(b.mat_diff), hours: num(b.hours), beyond: num(b.beyond_hours), output: num(b.output_per_staff_hour), reprints: 0 }; });
     var bOf = {}; Bs.forEach(function (b) { bOf[b.id] = b; });
     var add = function (o, k, base, f, v) { if (!o[k]) o[k] = base; o[k][f] = (o[k][f] || 0) + v; };
-    var fg = {}, praw = {}, pmat = {}, craw = {}, cmat = {}, diffs = [];
-    Ls.forEach(function (l) { var b = bOf[l.batch_id]; if (!b) return; var p = b.process, ty = l.line_type, code = cdOf(l.item_id), name = it(l.item_id).name || '', q2 = num(l.qty), base = { code: code, name: name }, isRaw = it(l.item_id).item_type === 'RAW_EGG';
+    var fg = {}, praw = {}, pmat = {}, craw = {}, cmat = {}, diffs = [], unwrap = {}, pb = {};
+    Ls.forEach(function (l) { var b = bOf[l.batch_id]; if (!b || b.status === 'CANCELLED') return; /* cancelled batches are left out of all figures */ var p = b.process, ty = l.line_type, code = cdOf(l.item_id), name = it(l.item_id).name || '', q2 = num(l.qty), base = { code: code, name: name }, isRaw = it(l.item_id).item_type === 'RAW_EGG';
       if (p === 'PRODUCTION') {
-        if (ty === 'FG') { add(fg, code, { code: code, name: name }, 'packs', q2); add(fg, code, fg[code], 'eggs', num(l.egg_pcs)); }
+        var B2 = pb[b.id] = pb[b.id] || { fg: 0, raw: {} }, rw = function (f, v) { var o = B2.raw[code] = B2.raw[code] || { iss: 0, bal: 0, lost: 0 }; o[f] += v; };
+        if (ty === 'ISSUE RAW') rw('iss', q2); else if (ty === 'BROKEN' || ty === 'WASTE') rw('lost', q2); else if (ty === 'BALANCE' && isRaw) rw('bal', q2);
+        if (ty === 'FG') { B2.fg += num(l.egg_pcs); add(fg, code, { code: code, name: name }, 'packs', q2); add(fg, code, fg[code], 'eggs', num(l.egg_pcs)); }
         else if (ty === 'ISSUE RAW') add(praw, code, base, 'issued', q2); else if (ty === 'ISSUE MATERIAL') add(pmat, code, base, 'issued', q2);
         else if (ty === 'BROKEN') add(praw, code, base, 'broken', q2); else if (ty === 'WASTE') add(praw, code, base, 'waste', q2); else if (ty === 'MATERIAL WASTE') add(pmat, code, base, 'waste', q2);
         else if (ty === 'BALANCE') { if (isRaw) add(praw, code, base, 'balance', q2); else add(pmat, code, base, 'balance', q2); }
       } else {
-        if (ty === 'ISSUE FG') { var rc = l.for_item_id && it(l.for_item_id).item_type === 'RAW_EGG' ? cdOf(l.for_item_id) : code; add(craw, rc, { code: rc, name: '' }, 'given', num(l.egg_pcs)); }
+        if (ty === 'ISSUE FG') { var rc = l.for_item_id && it(l.for_item_id).item_type === 'RAW_EGG' ? cdOf(l.for_item_id) : code; add(craw, rc, { code: rc, name: '' }, 'given', num(l.egg_pcs)); add(unwrap, code, { code: code, name: name }, 'pkts', q2); add(unwrap, code, unwrap[code], 'eggs', num(l.egg_pcs)); }
         else if (ty === 'GOOD') add(craw, code, base, 'good', q2); else if (ty === 'NEAR EXPIRY') add(craw, code, base, 'near', q2); else if (ty === 'BROKEN') add(craw, code, base, 'broken', q2); else if (ty === 'WASTE') add(craw, code, base, 'waste', q2);
         else if (ty === 'CHECK') { if (!craw[code]) craw[code] = base; craw[code].name = name; } else if (ty === 'MATERIAL REUSABLE') add(cmat, code, base, 'reuse', q2); else if (ty === 'MATERIAL WASTE') add(cmat, code, base, 'waste', q2);
       }
@@ -877,8 +879,20 @@
       Rp.forEach(function (r) { Rl.filter(function (l) { return l.repack_id === r.id; }).sort(function (x, y) { return x.line_no - y.line_no; }).forEach(function (l) {
         repack.push({ no: r.repack_no, work: r.work_date, shift: r.shift, at: tm(r.posted_at), by: nm2(r.duty_by), staff: (r.staff_ids || []).map(nm2).join(', '), code: cdOf(l.item_id), name: it(l.item_id).name || '', packs: num(l.packs), eggs: num(l.egg_pcs), origin: l.origin || '', exp: l.exp_date || '', remarks: l.remarks || '' }); }); });
     } catch (e) { repack = []; }
+    // VAR per raw egg: net used − broken − waste − finished-good eggs (a batch's FG eggs shared over its raw eggs by net used)
+    Object.keys(pb).forEach(function (id) { var B2 = pb[id], net = 0; Object.keys(B2.raw).forEach(function (k) { var o = B2.raw[k]; o.net = o.iss - o.bal; net += o.net; });
+      Object.keys(B2.raw).forEach(function (k) { var o = B2.raw[k], fgShare = net ? B2.fg * o.net / net : 0; add(praw, k, { code: k, name: '' }, 'var', o.net - o.lost - fgShare); }); });
+    Object.keys(praw).forEach(function (k) { praw[k].var = Math.round(praw[k].var || 0); if (!praw[k].name) { var i = m.items.filter(function (x) { return m.code(x) === k; })[0]; praw[k].name = i ? i.name : k; } });
+    var writeoff = [];   // salesmen's van returns written off (damage / expiry / waste), by business date
+    try { var Vd = await all(function () { return c.from('van_day').select('id,salesman_id').eq('branch_id', m.br.id).gte('business_date', from).lte('business_date', to); });
+      var Rt = Vd.length ? await byIds('return_lines', 'van_day_id,item_id,damage,expiry,waste', 'van_day_id', Vd.map(function (d) { return d.id; })) : [], smOf = {}, wo = {};
+      Vd.forEach(function (d) { smOf[d.id] = nm2(d.salesman_id); });
+      Rt.forEach(function (l) { var dm = num(l.damage), ex = num(l.expiry), ws = num(l.waste); if (!dm && !ex && !ws) return; var sm = smOf[l.van_day_id] || '', cd = cdOf(l.item_id), k = sm + '|' + cd;
+        var o = wo[k] = wo[k] || { sm: sm, code: cd, name: it(l.item_id).name || '', dmg: 0, exp: 0, wst: 0 }; o.dmg += dm; o.exp += ex; o.wst += ws; });
+      writeoff = Object.keys(wo).map(function (k) { return wo[k]; }).sort(function (x, y) { return x.sm.localeCompare(y.sm) || x.name.localeCompare(y.name); });
+    } catch (e) { writeoff = []; }
     var vals = function (o) { return Object.keys(o).map(function (k) { return o[k]; }); };
-    return { unit: m.br.name, from: from, to: to, batches: batches, repack: repack, fg: vals(fg), praw: vals(praw), pmat: vals(pmat), craw: vals(craw), cmat: vals(cmat), diffs: diffs,
+    return { unit: m.br.name, from: from, to: to, batches: batches, repack: repack, unwrap: vals(unwrap), writeoff: writeoff, fg: vals(fg), praw: vals(praw), pmat: vals(pmat), craw: vals(craw), cmat: vals(cmat), diffs: diffs,
       staff: vals(staff).map(function (s2) { s2.hours = r2(s2.hours); s2.beyond = r2(s2.beyond); s2.packs = Math.round(s2.packs); s2.cleaned = Math.round(s2.cleaned); s2.rate = s2.hours ? Math.round(s2.packs / s2.hours * 10) / 10 : 0; return s2; }).sort(function (a, b) { return a.name < b.name ? -1 : 1; }) };
   }
   async function oVanDay(m, date) { var D = await dayData(m, date), r = await vsDay(m, D, await readReqs(m, date)); return { date: date, rows: r.day }; }

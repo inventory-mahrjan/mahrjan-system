@@ -236,7 +236,7 @@
 <script>/* loading % : counts database requests in flight; bar on top + "Loading… NN%" */
 (function(){var S=0,D=0,P=0,bar,lab,t;function ui(){if(!bar){bar=document.createElement('div');bar.style.cssText='position:fixed;top:0;left:0;height:3px;background:#1B4332;z-index:9999;transition:width .2s;width:0';lab=document.createElement('div');lab.style.cssText='position:fixed;top:8px;right:12px;z-index:9999;background:#1B4332;color:#fff;font:600 12px system-ui;padding:3px 9px;border-radius:10px';document.body.appendChild(bar);document.body.appendChild(lab);}var on=S>D;bar.style.width=(on?P:100)+'%';bar.style.opacity=lab.style.opacity=on?1:0;lab.textContent='Loading… '+P+'%';document.querySelectorAll('.mjpct').forEach(function(e){e.textContent=P+'%';});}
 function step(){P=Math.max(P,Math.min(99,Math.round(D/Math.max(S,1)*100)));if(S===D){P=100;clearTimeout(t);t=setTimeout(function(){if(S===D){S=D=P=0;}},400);}if(document.body)ui();}
-var F=window.fetch;window.fetch=function(u){var sup=/supabase\.co/.test(String(u&&u.url||u));if(!sup)return F.apply(this,arguments);if(S===D){S=D=P=0;}S++;step();var r=F.apply(this,arguments);r.then(function(){D++;step();},function(){D++;step();});return r;};})();</script><script>window.MJ_AUTH_KEY = 'sb-xhndwjkqfqmmpfcglqzu-auth-token';</script><script src="mj-bridge.js?v=39"></script><script src="old-sheets.js?v=13"></script><script src="old-views.js?v=16"></script>
+var F=window.fetch;window.fetch=function(u){var sup=/supabase\.co/.test(String(u&&u.url||u));if(!sup)return F.apply(this,arguments);if(S===D){S=D=P=0;}S++;step();var r=F.apply(this,arguments);r.then(function(){D++;step();},function(){D++;step();});return r;};})();</script><script>window.MJ_AUTH_KEY = 'sb-xhndwjkqfqmmpfcglqzu-auth-token';</script><script src="mj-bridge.js?v=41"></script><script src="old-sheets.js?v=13"></script><script src="old-views.js?v=17"></script>
 <script type="module">
 import { createClient } from './vendor/supabase-2.119.2.esm.js';
 
@@ -267,7 +267,7 @@ const ACC_DEF = { V:{ ACCOUNTANT:'ov dd load ret days oe settle close wh ite sc 
 async function loadAccess(){ const { data, error } = await sb.from('role_access').select('module,can_view,can_edit').eq('role', S.me.role);
   S.acc = error || !data?.length ? null : Object.fromEntries(data.map(a => [a.module, a])); }
 const canE = m => S.me?.role === 'ADMIN' || (S.acc ? !!S.acc[m]?.can_edit : (ACC_DEF.E[S.me?.role] || '').split(' ').includes(m));
-var OLDT = ['se','wo','qs','whr','dd'];
+var OLDT = ['se','wo','qs','whr','whs','dd'];
 // role RECEIVER is shown as SUPERVISOR everywhere (the stored role keeps its code)
 const RN = r => r === 'RECEIVER' ? 'SUPERVISOR' : (r || '');
 const canV = m => S.me?.role === 'ADMIN' || canE(m) || (S.acc ? !!S.acc[m]?.can_view : (ACC_DEF.V[S.me?.role] || '').split(' ').includes(m));
@@ -339,6 +339,7 @@ function tabsFor(){
   if (canV('qs') && ['ADMIN','VIEWER'].includes(S.me?.role)) t.push(['rvl','Van load','Reports'], ['rsd','Sales & damage','Reports'], ['rdi','Deleted invoices','Reports'], ['rgr','GRV vs damage','Reports'], ['rvs','Visit status','Reports'], ['rex','Expiry (salesman)','Reports']);
   if (canV('wh')) t.push(['px','Production expiry (30 days)','Reports']);
   if (canV('wh')) t.push(['whr','Warehouse report','Reports']);
+  if (canV('wh')) t.push(['whs','Warehouse day summary','Reports']);
   G('Analysis', ['sa','Sales analysis'], ['lr','Loading & return'], ['vl','Van log'], ['co','Collections'], ['ex','Expenses']);
   if (has('ADMIN')) t.push(['itm','Items & BOM','Admin'], ['tgt','Salesman targets','Admin'], ['stf','Users','Admin'], ['em','Email reports','Admin'], ['set','Settings','Admin'], ['acc','Role access','Admin']);
   if (has('ADMIN')) G('Admin', ['dc','Data check']);
@@ -346,7 +347,7 @@ function tabsFor(){
   return t;
 }
 
-const ONE_CO = ['wh','ite','pc','se','wo','qs','whr','dd','sri','ds','sc'];   // pages that work for one company at a time
+const ONE_CO = ['wh','ite','pc','se','wo','qs','whr','whs','dd','sri','ds','sc'];   // pages that work for one company at a time
 function render(){
   // one-company page while 'Both' is ticked: switch to Al Quoz for it, and go back to Both on the next page that takes both
   if (S.brs.length > 1 && ONE_CO.includes(S.tab)) { const aq = (S.branches.find(b => b.code === 'MGAZ') || S.branches[0]).id; S.brsAuto = S.brs; S.brs = [aq]; S.br = aq; S.dayId = null; S.lsm = null; S.rsm = null; }
@@ -415,7 +416,7 @@ const GICON = (() => { const sv = p => `<svg viewBox="0 0 24 24" width="22" heig
     More: sv('<path d="M4 7h16M4 12h16M4 17h16"/>'), Out: sv('<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>') }; })();
 // page entry animation: only when a page opens or its date / company changes, not while the user types or clicks in it
 ['input','change','click'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('#v')) $('#v')?.classList.remove('an'); }, true));
-function view(){ S.nav = (S.nav || 0) + 1; $('#v')?.classList.add('an'); clearCache(); if (S.brs.length > 1 && ['wh','ite','pc','se','wo','whr','dd','sri'].includes(S.tab)) { $('#v').innerHTML = '<div class="card"><p class="muted">This page works for one company at a time. Untick Al Quoz or Ajman in Company.</p></div>'; return; } ({ load:vLoading, ret:vReturn, days:vDays, oe:vOffice, imp:vImport, sri:vStockReport, req:vRequirement, wh:vWarehouse, ite:vItrade, sc:vStock, scs:vCtnSum, tgt:vTargets, ov:vOverview, dd:()=>vOld('VanDayView'), whr:()=>vOld('WarehouseView'), ds:vSheets, pc:vPetty, se:()=>vOld('ShortExcessView'), wo:()=>vOld('WriteOffView'), qs:vQtyMail, rvl:()=>vMailRep('VAN_LOAD', S.date, S.date), rsd:()=>vMailRep('DAMAGE', S.date, S.date), rdi:vDeleted, ov2:vDash2, rgr:()=>vMailRep('GRV', S.date, S.date), rvs:()=>vMailRep('VISIT', S.date, S.date), rex:()=>vMailRep('EXPIRY', S.from, S.date), vr:vVehicle, px:vProdExp, so:vSalesman, wd:vWhDash, cl:vCustList, cov:vCustOv, cdu:vCustDup, srn:vShelfRent, sa:vAnalysis, lr:vLoadRet, vl:vVanLog, co:vCollections, ex:vExpenses, stf:vStaff, em:vEmail, set:vSettings, itm:vItems, dc:vCheck, acc:vAccess, none:() => $('#v').innerHTML = '<div class="card"><p class="muted">Your role has no pages yet. Ask the admin to give access in Role access.</p></div>' })[S.tab](); }
+function view(){ S.nav = (S.nav || 0) + 1; $('#v')?.classList.add('an'); clearCache(); if (S.brs.length > 1 && ['wh','ite','pc','se','wo','whr','whs','dd','sri'].includes(S.tab)) { $('#v').innerHTML = '<div class="card"><p class="muted">This page works for one company at a time. Untick Al Quoz or Ajman in Company.</p></div>'; return; } ({ load:vLoading, ret:vReturn, days:vDays, oe:vOffice, imp:vImport, sri:vStockReport, req:vRequirement, wh:vWarehouse, ite:vItrade, sc:vStock, scs:vCtnSum, tgt:vTargets, ov:vOverview, dd:()=>vOld('VanDayView'), whr:()=>vOld('WarehouseView'), whs:()=>vOld('WarehouseSummaryView'), ds:vSheets, pc:vPetty, se:()=>vOld('ShortExcessView'), wo:()=>vOld('WriteOffView'), qs:vQtyMail, rvl:()=>vMailRep('VAN_LOAD', S.date, S.date), rsd:()=>vMailRep('DAMAGE', S.date, S.date), rdi:vDeleted, ov2:vDash2, rgr:()=>vMailRep('GRV', S.date, S.date), rvs:()=>vMailRep('VISIT', S.date, S.date), rex:()=>vMailRep('EXPIRY', S.from, S.date), vr:vVehicle, px:vProdExp, so:vSalesman, wd:vWhDash, cl:vCustList, cov:vCustOv, cdu:vCustDup, srn:vShelfRent, sa:vAnalysis, lr:vLoadRet, vl:vVanLog, co:vCollections, ex:vExpenses, stf:vStaff, em:vEmail, set:vSettings, itm:vItems, dc:vCheck, acc:vAccess, none:() => $('#v').innerHTML = '<div class="card"><p class="muted">Your role has no pages yet. Ask the admin to give access in Role access.</p></div>' })[S.tab](); }
 
 const salesmen = () => S.staff.filter(s => s.role === 'SALESMAN' && s.active && S.brs.includes(s.branch_id));
 const smOptions = sel => salesmen().map(s => `<option value="${s.id}" ${s.id==sel?'selected':''}>${esc(s.name)}</option>`).join('');

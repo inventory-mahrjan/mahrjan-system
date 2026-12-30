@@ -133,6 +133,57 @@ window.QtySalesView=(()=>{let host,men=null,sm='',from='',to='',data=null,busy=f
    async function run(){if(!from||!to){msg='Choose both dates.';draw();return;}const my=++seq;busy=true;msg='';data=null;draw();try{const r=await call('portalWarehouse',session.token,from,to);if(my===seq)data=r;}catch(e){if(my===seq)msg=rvErr(e);}if(my===seq){busy=false;if(host&&!host.hidden)draw();}}
    return {render(){if(!to){to=rvToday();from=to;}draw();},hide(){if(host)host.hidden=true;}};
  })();
+ window.WarehouseSummaryView=(()=>{let host,from='',to='',data=null,busy=false,msg='',seq=0;
+   const n=v=>v?Number(v).toLocaleString('en-US',{maximumFractionDigits:2}):'',z=v=>Number(v||0).toLocaleString('en-US',{maximumFractionDigits:2});
+   const file=()=>(((session&&session.unit)||'')+'_WAREHOUSE DAY SUMMARY_'+rvNice(to)).toUpperCase();
+   function el(){if(!host||!host.isConnected){host=document.createElement('section');host.id='warehouseSummaryView';host.className='panel users';oldHost().appendChild(host);}return host;}
+   const sum=(a,k)=>a.reduce((s,x)=>s+(Number(x[k])||0),0);
+   const sec=()=>{if(!data)return [];const S=[],B=data.batches;
+     const tt=(s,keys)=>{const t=['TOTAL',''];keys.forEach(k=>t.push(z(sum(s,k))));return t;};
+     // 1 finished goods: production + repacking
+     const F={};data.fg.forEach(x=>{const o=F[x.code]=F[x.code]||{code:x.code,name:x.name,p:0,r:0};o.p+=x.packs||0;});
+     (data.repack||[]).forEach(x=>{const o=F[x.code]=F[x.code]||{code:x.code,name:x.name,p:0,r:0};o.r+=x.packs||0;});
+     const FG=Object.values(F).map(x=>Object.assign(x,{t:x.p+x.r}));
+     S.push({h:'1. Production and repack – finished goods (packs)',cols:[['Item code'],['Item name'],['Total','r'],['Production','r'],['Repacking','r']],rows:FG.map(x=>[x.code,x.name,z(x.t),z(x.p),z(x.r)]),total:tt(FG,['t','p','r'])});
+     // 2 unwrap
+     const UW=data.unwrap||[];
+     S.push({h:'2. Unwrap (finished goods given for cleaning)',cols:[['Item code'],['Item name'],['Pkts','r']],rows:UW.map(x=>[x.code,x.name,z(x.pkts)]),total:UW.length?tt(UW,['pkts']):null});
+     // 3-4 broken / near expiry / waste
+     const bw=(fs)=>{const o={},g=(x)=>o[x.code]=o[x.code]||{code:x.code,name:x.name,p:0,c:0,n:0};
+       data.praw.forEach(x=>{if(x[fs.p])g(x).p+=x[fs.p];});data.craw.forEach(x=>{if(x[fs.c])g(x).c+=x[fs.c];if(fs.n&&x.near)g(x).n+=x.near;});
+       return Object.values(o).map(x=>Object.assign(x,{t:x.p+x.c+x.n}));};
+     const BR=bw({p:'broken',c:'broken',n:1}),WS=bw({p:'waste',c:'waste'});
+     S.push({h:'3. Broken and near expiry (pcs)',cols:[['Item code'],['Item name'],['Total','r'],['Production','r'],['Cleaning','r'],['Near exp – cleaning','r']],rows:BR.map(x=>[x.code,x.name,z(x.t),z(x.p),z(x.c),z(x.n)]),total:BR.length?tt(BR,['t','p','c','n']):null});
+     S.push({h:'4. Waste (pcs)',cols:[['Item code'],['Item name'],['Total','r'],['Production','r'],['Cleaning','r']],rows:WS.map(x=>[x.code,x.name,z(x.t),z(x.p),z(x.c)]),total:WS.length?tt(WS,['t','p','c']):null});
+     // 5 salesman expiry and waste, all salesmen by item
+     const W={};(data.writeoff||[]).forEach(x=>{if(!x.exp&&!x.wst)return;const o=W[x.code]=W[x.code]||{code:x.code,name:x.name,exp:0,wst:0};o.exp+=x.exp;o.wst+=x.wst;});
+     const WO=Object.values(W).map(x=>Object.assign(x,{t:x.exp+x.wst})).sort((a,b)=>a.name.localeCompare(b.name));
+     S.push({h:'5. Salesman EXP and WST (pkts)',cols:[['Item code'],['Item name'],['Total','r'],['EXP','r'],['WST','r']],rows:WO.map(x=>[x.code,x.name,z(x.t),z(x.exp),z(x.wst)]),total:WO.length?tt(WO,['t','exp','wst']):null});
+     // attention needed
+     const A=[],PR=data.praw.map(x=>Object.assign({},x,{net:(x.issued||0)-(x.balance||0)}));
+     PR.filter(x=>x.var).forEach(x=>A.push(['Raw egg difference (VAR)',x.code+' '+x.name,z(x.var)+' pcs']));
+     const df=sum(PR,'net')-sum(data.fg,'eggs')-sum(data.praw,'broken')-sum(data.praw,'waste');if(df)A.push(['Egg balance difference','Production — raw egg used vs finished goods + broken + waste',z(df)+' pcs']);
+     data.pmat.filter(x=>(x.issued||0)>=10000).forEach(x=>A.push(['Material qty looks wrong (pcs typed as boxes)',x.code+' '+x.name,'issued '+z(x.issued)+', back '+z(x.balance||0)]));
+     B.filter(b=>b.status==='ISSUED').forEach(b=>A.push(['Batch still open',b.no+' · '+b.process+' · '+b.staff,'issued '+b.issuedAt]));
+     B.filter(b=>b.status==='CANCELLED').forEach(b=>A.push(['Batch cancelled (left out of figures)',b.no+' · '+b.process,n(b.eggs)+' eggs']));
+     (data.diffs||[]).forEach(x=>A.push(['Batch difference',x.batch+' · '+x.name+(x.reason?' — '+x.reason:''),z(x.diff)]));
+     S.push({h:'Attention needed',cols:[['Check'],['Detail'],['Qty','r']],rows:A.length?A:[['All clear','Nothing needs attention for this period','']],bad:(r,i)=>A.length>0&&i===0});
+     return S;};
+   function tbl(s){return '<h3 style="margin:18px 0 8px;font-size:14px">'+escH(s.h)+'</h3>'+(s.rows.length?'<div class="table-scroll"><table><thead><tr>'+s.cols.map(c=>'<th style="'+(c[1]==='r'?'text-align:center':'')+'">'+escH(c[0])+'</th>').join('')+'</tr></thead><tbody>'
+     +s.rows.map(r=>'<tr>'+r.map((v,i)=>'<td style="'+(s.cols[i][1]==='r'?'text-align:center;':'')+(s.bad&&s.bad(r,i)?'color:#b0432e;font-weight:700':'')+'">'+escH(v)+'</td>').join('')+'</tr>').join('')
+     +(s.total?'<tr style="background:#12261a;color:#fff">'+s.total.map((v,i)=>'<td style="font-weight:700'+(s.cols[i][1]==='r'?';text-align:center':'')+'">'+escH(v)+'</td>').join('')+'</tr>':'')+'</tbody></table></div>':'<p class="muted" style="font-size:13px">Nothing in this period.</p>');}
+   function draw(){const h=el();h.hidden=false;
+     h.innerHTML='<div class="section-head"><div><h2>Warehouse day summary</h2><p>Live · by work date (Day 05:00–16:59, Night 17:00–04:59). For the iTrade entry open the I Trade entry page.</p></div></div>'
+      +'<form id="whForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end;margin:14px 0 12px">'
+      +'<label style="display:grid;gap:4px">Date<input name="to" type="date" value="'+escH(to)+'" style="'+rvInp+'"></label>'
+      +'<div style="display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1"><button class="primary" type="submit" style="'+rvBtn+'"'+(busy?' disabled':'')+'>'+(busy?'Loading… <b class="mjpct">0%</b>':'Show report')+'</button>'+(data?'<button type="button" data-csv style="'+rvBtn+'">Excel</button><button type="button" data-print data-pdf style="'+rvBtn+'">Save PDF</button><button type="button" data-print class="primary" style="'+rvBtn+'">Print A4</button>':'')+'</div></form>'
+      +(msg?'<p class="status-line" role="status" style="margin:0 0 10px">'+escH(msg)+'</p>':'')+(busy&&!data?Skel(0,8,6):sec().map(tbl).join(''));
+     const fm=h.querySelector('#whForm');fm.onsubmit=ev=>{ev.preventDefault();to=fm.to.value;from=to;run();};
+     const c=h.querySelector('[data-csv]');if(c)c.onclick=()=>{const L=[['WAREHOUSE DAY SUMMARY',(session&&session.unit)||'',rvNice(to)]];sec().forEach(s=>{L.push([],[s.h],s.cols.map(x=>x[0]));s.rows.forEach(r=>L.push(r));if(s.total)L.push(s.total);});SimpleCsv(file(),L);};
+     h.querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>{SimplePrint(file(),'MAHRJAN GENERAL TRADING LLC — DAY SUMMARY','Date: '+rvNice(to),sec(),['SUPERVISOR','MANAGER']);if(b.hasAttribute('data-pdf')){msg='In the print window choose Destination: “Save as PDF” — file name: '+file()+'.pdf';draw();}});}
+   async function run(){if(!to){msg='Choose the date.';draw();return;}const my=++seq;busy=true;msg='';data=null;draw();try{const r=await call('portalWarehouse',session.token,from,to);if(my===seq)data=r;}catch(e){if(my===seq)msg=rvErr(e);}if(my===seq){busy=false;if(host&&!host.hidden)draw();}}
+   return {render(){if(!to){to=rvToday();from=to;}draw();},hide(){if(host)host.hidden=true;}};
+ })();
  window.ShortExcessView=(()=>{let host,men=null,sm='ALL',from='',to='',data=null,busy=false,msg='',seq=0;
    const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dubai'}).format(new Date());
    const back=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()-n);return x.toISOString().slice(0,10);};
