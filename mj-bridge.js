@@ -317,7 +317,9 @@
     }
     if (action === 'deletes') { var c = await sb(), dd = P.get('date') || '', du = up(P.get('user') || '');
       var L = await q(c.from('sales_deletes').select('*').eq('branch_id', m.br.id).order('id', { ascending: false }).limit(1000));
-      return { ok: true, list: L.map(function (x) { return { date: x.del_date, invoice: x.invoice, user: x.user_name || '' }; }).filter(function (x) { return (!dd || x.date === dd) && (!du || up(x.user) === du); }).slice(0, 300) }; }
+      var UL = dd ? await q(c.from('sales_lines').select('itrade_user').eq('branch_id', m.br.id).eq('tran_date', dd).limit(5000)).catch(function () { return []; }) : [], US = {};
+      UL.forEach(function (x) { var u = up(x.itrade_user || ''); if (u) US[u] = 1; });
+      return { ok: true, users: Object.keys(US).sort(), list: L.map(function (x) { return { date: x.del_date, invoice: x.invoice, user: x.user_name || '' }; }).filter(function (x) { return (!dd || x.date === dd) && (!du || up(x.user) === du); }).slice(0, 300) }; }
     if (action === 'cash') { var cd = P.get('date') || today(), D2 = await dayData(m, cd), F = await cashFigures_(m, D2), cp = cashPosition_(F, 0);
       return { ok: true, date: cd, opening: 0, sales: F.tot.cs, returns: F.tot.gc, receipts: F.rc, payments: F.pay, expenses: F.et, deposits: F.dep, inHand: cp[cp.length - 1][1], counted: 0, suspense: F.suspense }; }
     if (action === 'report') {
