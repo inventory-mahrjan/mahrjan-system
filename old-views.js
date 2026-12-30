@@ -155,10 +155,15 @@ window.QtySalesView=(()=>{let host,men=null,sm='',from='',to='',data=null,busy=f
      const BR=bw({p:'broken',c:'broken',n:1}),WS=bw({p:'waste',c:'waste'});
      S.push({h:'3. Broken and near expiry (pcs)',cols:[['Item code'],['Item name'],['Total','r'],['Production','r'],['Cleaning','r'],['Near exp – cleaning','r']],rows:BR.map(x=>[x.code,x.name,z(x.t),z(x.p),z(x.c),z(x.n)]),total:BR.length?tt(BR,['t','p','c','n']):null});
      S.push({h:'4. Waste (pcs)',cols:[['Item code'],['Item name'],['Total','r'],['Production','r'],['Cleaning','r']],rows:WS.map(x=>[x.code,x.name,z(x.t),z(x.p),z(x.c)]),total:WS.length?tt(WS,['t','p','c']):null});
-     // 5 salesman expiry and waste, all salesmen by item
+     // 5 material waste: production (trays / lids / labels) and cleaning (packing material from opened packs)
+     const MW={},mg=x=>MW[x.code]=MW[x.code]||{code:x.code,name:x.name,p:0,c:0};
+     data.pmat.forEach(x=>{if(x.waste)mg(x).p+=x.waste;});(data.cmat||[]).forEach(x=>{if(x.waste)mg(x).c+=x.waste;});
+     const MWr=Object.values(MW).map(x=>Object.assign(x,{t:x.p+x.c}));
+     S.push({h:'5. Material waste (pcs)',cols:[['Item code'],['Material'],['Total','r'],['Production','r'],['Cleaning','r']],rows:MWr.map(x=>[x.code,x.name,z(x.t),z(x.p),z(x.c)]),total:MWr.length?tt(MWr,['t','p','c']):null});
+     // 6 salesman expiry and waste, all salesmen by item
      const W={};(data.writeoff||[]).forEach(x=>{if(!x.exp&&!x.wst)return;const o=W[x.code]=W[x.code]||{code:x.code,name:x.name,exp:0,wst:0};o.exp+=x.exp;o.wst+=x.wst;});
      const WO=Object.values(W).map(x=>Object.assign(x,{t:x.exp+x.wst})).sort((a,b)=>a.name.localeCompare(b.name));
-     S.push({h:'5. Salesman EXP and WST (pkts)',cols:[['Item code'],['Item name'],['Total','r'],['EXP','r'],['WST','r']],rows:WO.map(x=>[x.code,x.name,z(x.t),z(x.exp),z(x.wst)]),total:WO.length?tt(WO,['t','exp','wst']):null});
+     S.push({h:'6. Salesman EXP and WST (pkts)',cols:[['Item code'],['Item name'],['Total','r'],['EXP','r'],['WST','r']],rows:WO.map(x=>[x.code,x.name,z(x.t),z(x.exp),z(x.wst)]),total:WO.length?tt(WO,['t','exp','wst']):null});
      // attention needed
      const A=[],PR=data.praw.map(x=>Object.assign({},x,{net:(x.issued||0)-(x.balance||0)}));
      PR.filter(x=>x.var).forEach(x=>A.push(['Raw egg difference (VAR)',x.code+' '+x.name,z(x.var)+' pcs']));
