@@ -2683,11 +2683,39 @@ async function vOffice(){ const __t = S.nav;
   let seq = 0;
   // editing: admin always; accountant only today and the 3 days before (4 days), older days are locked
   const locked = !has('ADMIN') && S.date < addDays(today(), -3), canEd = has('ADMIN') || (has('ACCOUNTANT') && !locked);
-  const lock = () => { if (canEd) return; g().querySelectorAll('input,select,textarea').forEach(x => x.disabled = true);
+  const lock = () => { if (canEd) return; g().querySelectorAll('input,select:not(#odu),textarea').forEach(x => x.disabled = true);
     g().querySelectorAll('#osv,#oad,#odel,#oinv,[data-inv],.x').forEach(x => x.remove()); if (!g().querySelector('.ro-note')) g().insertAdjacentHTML('afterbegin', '<p class="muted ro-note">' + (locked && has('ACCOUNTANT') ? 'Locked — older than 4 days. Only admin can change it.' : 'View only — admin or accountant can change.') + '</p>'); };
   async function fill(){ try { await fill2(); lock(); } catch (e) { g().innerHTML = '<p class="bad">' + esc(e.message || String(e)) + '</p>'; } }
   async function fill2(){
     const my = ++seq;
+    const smBox = $('#osm') && $('#osm').closest('label'); if (smBox) smBox.style.display = S.om === 'DELETE' ? 'none' : '';
+    if (S.om === 'DELETE') {   // Delete bill: by the iTrade user who billed (salesman or store), for the date at the top
+      g().innerHTML = '<p class="muted">Loading… <b class="mjpct">0%</b></p>';
+      const [L, D] = await Promise.all([fetchAll(() => sb.from('sales_lines').select('branch_id,itrade_user,invoice_no,customer_name,net_incl_vat,tran_type,cancel_reason').in('branch_id', S.brs).eq('tran_date', S.date).order('id')),
+        q(sb.from('sales_deletes').select('*').in('branch_id', S.brs).eq('del_date', S.date).order('invoice')).catch(() => [])]);
+      if (my !== seq) return;
+      const coN = b => S.branches.find(x => x.id === b)?.code === 'MGT' ? 'Ajman' : 'Al Quoz', two = S.brs.length > 1;
+      const U = {}; L.forEach(l => { const u = String(l.itrade_user || '').trim().toUpperCase(); if (u) U[l.branch_id + '|' + u] = { b:l.branch_id, u }; });
+      const users = Object.values(U).sort((x, y) => (two ? coN(x.b).localeCompare(coN(y.b)) : 0) || x.u.localeCompare(y.u));
+      if (!users.some(x => x.b + '|' + x.u === S.odu)) S.odu = '';
+      const sel = users.find(x => x.b + '|' + x.u === S.odu);
+      const inv = {}; if (sel) L.filter(l => l.branch_id === sel.b && String(l.itrade_user || '').trim().toUpperCase() === sel.u).forEach(l => { const k = String(l.invoice_no||'').trim(); const o = inv[k] = inv[k] || { no:k, cust:l.customer_name, type:l.tran_type, net:0, del:false }; o.net += num(l.net_incl_vat); if (l.cancel_reason === 'DELETE LIST') o.del = true; });
+      const list = Object.values(inv).sort((x,y) => x.no.localeCompare(y.no)), DL = sel ? D.filter(d => d.branch_id === sel.b) : D;
+      g().innerHTML = `<div class="row"><label>User (billed on ${S.date})<select id="odu"><option value="">Choose…</option>${users.map(x => `<option value="${esc(x.b + '|' + x.u)}" ${x.b + '|' + x.u === S.odu ? 'selected' : ''}>${esc(x.u + (two ? ' — ' + coN(x.b) : ''))}</option>`).join('')}</select></label></div>
+        ${sel ? `<p class="muted">Bills deleted in iTrade are kept out of sales and cash. ${list.length} bill(s) billed by ${esc(sel.u)} on ${S.date}.</p>
+        <div class="row"><input id="oinv" placeholder="Invoice no" style="width:200px"><button class="p" id="odel">Delete bill</button></div>
+        <div class="tw" style="margin-top:8px"><table><tr><th class="l">Invoice</th><th class="l">Customer</th><th>Type</th><th>AED</th><th>Status</th><th></th></tr>
+        ${list.map(o => `<tr class="${o.del?'warn':''}"><td class="l">${esc(o.no)}</td><td class="l">${esc(o.cust||'')}</td><td>${esc(o.type||'')}</td><td>${money(o.net)}</td><td>${o.del?'Deleted':''}</td>
+          <td><button data-inv="${esc(o.no)}" data-undo="${o.del?1:''}">${o.del?'Undo':'Delete'}</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">No bills for this user on this date.</td></tr>'}</table></div>` : ''}
+        ${DL.length ? `<p class="muted" style="margin-top:8px">Delete list for this date: ${DL.map(d => esc(d.invoice + (d.user_name ? ' (' + d.user_name + ')' : ''))).join(', ')}</p>` : ''}`;
+      $('#odu').onchange = e => { S.odu = e.target.value; fill(); };
+      if (!sel) return;
+      const go = async (no, undo) => { if (!no) return toast('Enter the invoice no', false); if (!confirm((undo ? 'Undo delete of ' : 'Delete bill ') + no + ' (' + sel.u + ', ' + S.date + ')?')) return;
+        try { await rpc('app_delete', { p_branch:sel.b, p_date:S.date, p_invoice:no, p_user:sel.u, p_undo:!!undo }); toast(undo ? 'Bill restored' : 'Bill deleted'); fill(); } catch (e) { toast(e.message || String(e), false); } };
+      $('#odel').onclick = () => go($('#oinv').value.trim(), false);
+      g().querySelectorAll('[data-inv]').forEach(b => b.onclick = () => go(b.dataset.inv, b.dataset.undo));
+      return;
+    }
     if (!S.osm) { g().innerHTML = '<p class="muted">Choose a salesman.</p>'; return; }
     g().innerHTML = '<p class="muted">Loading… <b class="mjpct">0%</b></p>';
     const day = (await q(sb.from('van_day').select('*').eq('salesman_id', S.osm).eq('business_date', S.date)))[0];
