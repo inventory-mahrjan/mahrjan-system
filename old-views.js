@@ -184,7 +184,14 @@ window.QtySalesView=(()=>{let host,men=null,sm='',from='',to='',data=null,busy=f
       +'<div style="display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1"><button class="primary" type="submit" style="'+rvBtn+'"'+(busy?' disabled':'')+'>'+(busy?'Loading… <b class="mjpct">0%</b>':'Show report')+'</button>'+(data?'<button type="button" data-csv style="'+rvBtn+'">Excel</button><button type="button" data-print data-pdf style="'+rvBtn+'">Save PDF</button><button type="button" data-print class="primary" style="'+rvBtn+'">Print A4</button>':'')+'</div></form>'
       +(msg?'<p class="status-line" role="status" style="margin:0 0 10px">'+escH(msg)+'</p>':'')+(busy&&!data?Skel(0,8,6):sec().map(tbl).join(''));
      const fm=h.querySelector('#whForm');fm.onsubmit=ev=>{ev.preventDefault();to=fm.to.value;from=to;run();};
-     const c=h.querySelector('[data-csv]');if(c)c.onclick=()=>{const L=[['WAREHOUSE DAY SUMMARY',(session&&session.unit)||'',rvNice(to)]];sec().forEach(s=>{L.push([],[s.h],s.cols.map(x=>x[0]));s.rows.forEach(r=>L.push(r));if(s.total)L.push(s.total);});SimpleCsv(file(),L);};
+     const c=h.querySelector('[data-csv]');if(c)c.onclick=async()=>{   // real Excel (.xlsx), numbers as numbers
+       const num=(s,v,i)=>s.cols[i]&&s.cols[i][1]==='r'&&/^-?[\d,]+(\.\d+)?$/.test(String(v))?Number(String(v).replace(/,/g,'')):v;
+       const L=[['MAHRJAN GENERAL TRADING LLC — WAREHOUSE DAY SUMMARY'],[((session&&session.unit)||'')+' · '+rvNice(to)]];
+       sec().forEach(s=>{L.push([],[s.h],s.cols.map(x=>x[0]));s.rows.forEach(r=>L.push(r.map((v,i)=>num(s,v,i))));if(s.total)L.push(s.total.map((v,i)=>num(s,v,i)));});
+       L.push([],['Prepared by','','Supervisor','','Manager']);
+       try{const X=await import('./vendor/xlsx-0.18.5.esm.js');const ws=X.utils.aoa_to_sheet(L);ws['!cols']=[{wch:16},{wch:44},{wch:12},{wch:12},{wch:12},{wch:16}];
+         const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Day summary');X.writeFile(wb,file()+'.xlsx');}
+       catch(e){SimpleCsv(file(),L);}};
      h.querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>{SimplePrint(file(),'MAHRJAN GENERAL TRADING LLC — DAY SUMMARY','Date: '+rvNice(to),sec(),['SUPERVISOR','MANAGER']);if(b.hasAttribute('data-pdf')){msg='In the print window choose Destination: “Save as PDF” — file name: '+file()+'.pdf';draw();}});}
    async function run(){if(!to){msg='Choose the date.';draw();return;}const my=++seq;busy=true;msg='';data=null;draw();try{const r=await call('portalWarehouse',session.token,from,to);if(my===seq)data=r;}catch(e){if(my===seq)msg=rvErr(e);}if(my===seq){busy=false;if(host&&!host.hidden)draw();}}
    return {render(){if(!to){to=rvToday();from=to;}draw();},hide(){if(host)host.hidden=true;}};
