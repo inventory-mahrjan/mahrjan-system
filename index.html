@@ -1645,7 +1645,10 @@ function vQtyMail(){ if (!['ADMIN','VIEWER'].includes(S.me?.role)) S.qsm = 'page
 // cartons and grouping come from the database (ctn_summary / line_ctn): BOM eggs per pack ÷ raw egg pcs per carton; raw egg unit from rate ÷ cost
 async function vCtnSum(o = {}){ const __t = S.nav; loading();
   // Monthly qty (MTD): always 1st of the month to the latest uploaded sales date (not the date picked on other pages)
-  let to = S.date; if (o.mtd) { const l = await q(sb.from('sales_lines').select('tran_date').in('branch_id', S.brs).lte('tran_date', today()).order('tran_date', { ascending:false }).limit(1)).catch(() => []); to = l[0]?.tran_date || today(); if (__t !== S.nav) return; }
+  // a past month can be picked (S.mtdMon = 'YYYY-MM'): then the whole month, 1st to last day
+  const pickM = o.mtd && S.mtdMon && S.mtdMon < today().slice(0, 7) ? S.mtdMon : '';
+  let to = S.date; if (pickM) { const d = new Date(+pickM.slice(0, 4), +pickM.slice(5, 7), 0); to = pickM + '-' + String(d.getDate()).padStart(2, '0'); }
+  else if (o.mtd) { const l = await q(sb.from('sales_lines').select('tran_date').in('branch_id', S.brs).lte('tran_date', today()).order('tran_date', { ascending:false }).limit(1)).catch(() => []); to = l[0]?.tran_date || today(); if (__t !== S.nav) return; }
   const from = o.mtd ? to.slice(0, 8) + '01' : (o.from || S.from || S.date.slice(0, 8) + '01');
   let D; try { D = await rpc('ctn_summary', { p_from: from, p_to: to }); } catch (e) { $('#v').innerHTML = `<div class="card"><p class="bad">${esc(e.message || e)}</p></div>`; return; }
   if (__t !== S.nav) return;
@@ -1707,12 +1710,13 @@ async function vCtnSum(o = {}){ const __t = S.nav; loading();
     .cs-leg{display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;color:#5d6b62;margin-top:8px}.cs-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}.cs-leg i.ln{width:2px;height:12px;background:#1b2b22;opacity:.55}
     @media print{.cs-tiles{display:none}.cs-page{box-shadow:none;border:0}}
   </style>
-  <div class="card noprint"><div class="row" style="justify-content:space-between;align-items:center"><div><b>${o.seg ? 'MONTHLY SALES QTY (MTD) · cartons' : 'Salesman sales summary (cartons)'}</b> <span class="muted">· ${fmtD(from)} to ${fmtD(to)} · ${units.length > 1 ? 'both units' : units[0] === 'AJMAN' ? 'Ajman' : 'Al Quoz'} · ${monL} targets</span></div><div class="row" style="margin:0;gap:8px">${o.seg || ''}${tools()}</div></div>
+  <div class="card noprint"><div class="row" style="justify-content:space-between;align-items:center"><div><b>${o.seg ? 'MONTHLY SALES QTY (MTD) · cartons' : 'Salesman sales summary (cartons)'}</b> <span class="muted">· ${fmtD(from)} to ${fmtD(to)} · ${units.length > 1 ? 'both units' : units[0] === 'AJMAN' ? 'Ajman' : 'Al Quoz'} · ${monL} targets</span></div><div class="row" style="margin:0;gap:8px">${o.mtd ? `<label class="noprint" style="display:flex;align-items:center;gap:6px;margin:0">Month<input type="month" id="mtdMon" value="${to.slice(0, 7)}" max="${today().slice(0, 7)}" style="width:150px"></label>` : ''}${o.seg || ''}${tools()}</div></div>
     ${R.some(r => r.t_normal != null || r.t_promo != null) ? '' : '<p class="muted" style="margin:6px 0 0">No targets saved for this month yet — Admin › Salesman targets.</p>'}</div>
   <div class="cs-tiles noprint">${tiles('n')}${tiles('p')}
     <div class="cs-tile" style="background:linear-gradient(135deg,#1d4d36,#2f7d55)"><div class="cs-k">Month progress</div><div class="cs-v">Day ${days} <span>of ${mdays}</span></div>
       <div class="cs-bar"><div style="width:${pace}%"></div></div><div class="cs-s">${left} day${left===1?'':'s'} left · pace ${pace.toFixed(1)}%</div></div></div>
   ${tbl('n')}${tbl('p')}`;
+  const mm = $('#mtdMon'); if (mm) mm.onchange = () => { S.mtdMon = mm.value || ''; view(); };
   const xs = kind => { const rows = page(kind).filter(r => !r.head); const h = kind === 'n' ? ['Net Sales','Raw Egg','Total Normal'] : ['Day Fresh','Fatia / Mattana','Total Promotional'];
     return [kind === 'n' ? 'Normal' : 'Promotional', [{k:'nm',l:'Salesman'},{k:'a',l:h[0]},{k:'b',l:h[1]},{k:'tot',l:h[2]},{l:'Target',f:r=>r.t??''},{l:'Achieved',f:r=>r.ach},{l:'Achieved %',f:r=>r.pct==null?'':+r.pct.toFixed(1)},{l:'Balance',f:r=>r.bal??''},{l:'Current rate',f:r=>r.cur},{l:'Required rate',f:r=>r.req??''}], rows]; };
   bindTools('Salesman sales summary (ctn)', [xs('n'), xs('p')]);
